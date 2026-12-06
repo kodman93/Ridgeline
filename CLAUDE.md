@@ -9,7 +9,7 @@ Kody's nightly workout app, installed on his phone from GitHub Pages. Flame-over
 - Every move also has `ease`: the easier version to switch to when something hurts, shown with the pain rule in the "Something hurts?" dropdown (also closed on each new move). Give every new move one.
 - `PAIN` (just above the moves code) is the pain rule: green / yellow / red / get help now, plus `PAIN_AM`, the next-morning check. One source feeds both the dropdown and the rules box. Kody asked for a better pain rule in Dec 2026; keep it this clear.
 - Sections: Warm-up, Part 1: Floor, Part 2: Standing (includes the dumbbell Romanian deadlift, the hip-hinge lift), Part 3: Cardio (step-up intervals, added Dec 2026 at Kody's request), then the optional Arm finisher.
-- Kody has no stairs to use: never suggest a stair or step in tips; the 18-inch box and the floor are what he has.
+- Don't suggest stairs or a lower step in tips (Kody asked what that meant, Dec 2026); write tips around the 18-inch box, a wall, a chair and the floor.
 
 ## Timers (Kody asked for all three, Dec 2026)
 - Workout total: starts on the first Start or Done, Pause total / Resume total button in the card, shown in the header too; Finish tonight pauses it.
