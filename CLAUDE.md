@@ -4,14 +4,20 @@ Kody's nightly workout app, installed on his phone from GitHub Pages. Flame-over
 
 ## Programs
 - Everything Kody sees comes from the `PROGRAM` block at the top of the script in `index.html`: `name`, `note`, `optional` (the section shown as optional), `weeks` (from/to dates, label, nights target) and `moves`.
-- Each move: `sec` (section heading), `name` (string, or one per week), `t` (target text per week), optional `lines` (shown as a list, used by the warm-up), `cue`, and for timed moves `s` (seconds per week) plus `k`: `hold`, `walk`, `sides` (right, 5 s switch, left), `legs` (same for knees) or `sets` (3 holds with 10 s rests).
+- Each move: `sec` (section heading), `name` (string, or one per week), `t` (target text per week), `r` (rest in seconds after the move; 0 = straight to the next), optional `lines` (shown as a list, used by the warm-up), `cue`, and for timed moves `s` (seconds per week) plus `k`: `hold`, `walk`, `sides` (right, 5 s switch, left), `legs` (same for knees) or `sets` (3 holds with 10 s rests).
+
+## Timers (Kody asked for all three, Dec 2026)
+- Workout total: starts on the first Start or Done, Pause total / Resume total button in the card, shown in the header too; Finish tonight pauses it.
+- Every move has a timer: timed moves count down their segments; rep moves count up ("Time on this move") and start on their own when you arrive from the previous move. The time is saved per move (`day.times`) and shown in the list.
+- Rest: after Done (or when a countdown finishes) the card moves to the next move and its rest counts down from the previous move's `r`, with +15 s and Skip rest. When rest ends it beeps; rep moves start counting, timed moves wait for Start.
+- Beeps at 3-2-1 and at each segment end; vibrates; keeps the screen awake while a timer runs.
 - The current week comes from today's date. Before the first week the app previews Week 1; after the last it keeps showing the last week. Kody can tap another week.
 - Current program: Winter break rebuild, Dec 12 2026 to Jan 10 2027. It matches the Claude Docs plan https://claude.ai/artifact/MBhaEp5a3UnJzvZtp5XZcy.
 - Coming next, when Kody asks: a semester program (from Jan 11 2027, short weeknight sessions) and summer elk-season prep. Replace `PROGRAM`; keep the app name, icon and saved-state keys.
 - Keep the pain rule box, and keep dead bugs, bird dogs and the hip flexor hold in every program unless Kody says otherwise. This repo is public: keep health details out of it.
 
 ## Saved state
-- localStorage keys start with `rl-`: `rl-day` (today's checks, current move, session start), `rl-nights` (dates he tapped Finish tonight), `rl-week` (manual week pick), `rl-max` (max heart rate). Backup / Restore covers every `rl-` key, so keep any new state under `rl-`.
+- localStorage keys start with `rl-`: `rl-day` (today's checks, current move, move times, workout total), `rl-nights` (dates he tapped Finish tonight), `rl-week` (manual week pick), `rl-max` (max heart rate). Backup / Restore covers every `rl-` key, so keep any new state under `rl-`.
 
 ## Watch
 - Live heart rate from his Fenix 6X through Web Bluetooth (standard heart_rate service). On the watch: heart rate widget, hold MENU, Heart Rate Options, Broadcast Heart Rate. Zones are % of max HR (default 188). The app can't write to Garmin Connect.

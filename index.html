@@ -46,7 +46,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 </style>
 <header class="top">
   <div><h1>Ridgeline</h1><p class="sub" id="dateline"></p></div>
-  <div class="sess">Session<b id="sess">0:00</b></div>
+  <div class="sess">Workout total<b id="sess">0:00</b></div>
 </header>
 <nav class="weeks" id="weeks" aria-label="Program week"></nav>
 
@@ -68,6 +68,9 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .btns button{flex:1 1 120px}
 .slab button:not(.go){background:transparent;border-color:rgba(255,255,255,.35);color:#f2f7f3}
+.tot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;color:#b9d2c4;font-size:15px}
+.tot b{font:600 24px/1 "Barlow Condensed",sans-serif;color:#f2f7f3;font-variant-numeric:tabular-nums}
+.tot button{margin-left:auto;min-height:40px;font-size:14px}
 .hrpill{display:inline-flex;gap:6px;align-items:baseline;margin-top:12px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.1);font-size:15px}
 .hrpill b{font:600 22px/1 "Barlow Condensed",sans-serif}
 </style>
@@ -79,12 +82,13 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
     <div class="big target" id="nTarget"></div>
     <ul class="lines" id="nLines"></ul>
     <p class="cue" id="nCue"></p>
-    <div class="timer" id="timer" hidden>
-      <div class="tseg" id="tSeg" aria-live="polite">Hold</div>
+    <div class="timer" id="timer">
+      <div class="tseg" id="tSeg" aria-live="polite">Time on this move</div>
       <div class="big tclock" id="tClock">0:00</div>
-      <div class="bar"><i id="tBar"></i></div>
-      <div class="btns"><button class="go" id="tStart">Start timer</button><button id="tReset">Reset</button></div>
+      <div class="bar" id="tBarWrap"><i id="tBar"></i></div>
+      <div class="btns"><button class="go" id="tStart">Start</button><button id="tAlt">Reset</button><button id="tAdd" hidden>+15 s</button></div>
     </div>
+    <div class="tot"><span>Workout total</span><b id="tTot">0:00</b><button id="totBtn">Pause total</button></div>
     <div class="hrpill" id="hrPill" hidden><span>HR</span><b id="hrPillVal">--</b><span id="hrPillZone"></span></div>
     <div class="btns"><button id="bPrev">Back</button><button class="go" id="bDone">Done, next</button></div>
   </div>
@@ -104,6 +108,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 .row .tg{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 li.cur{background:color-mix(in srgb,var(--blaze) 12%,transparent)}
 li.isdone .nm{color:var(--mute);text-decoration:line-through}
+.row .tm{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
 @media(max-width:380px){.row{grid-template-columns:1fr}.row .tg{white-space:normal}}
 </style>
 <section class="list" id="list" aria-label="Tonight's movements"></section>
@@ -172,11 +177,12 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 <script>
 {
 /* ===== PROGRAM: edit this block to change the plan ===== */
+/* r = rest in seconds after the move (0 or missing = go straight to the next one). */
 const P1='Part 1: Floor',P2='Part 2: Standing',AR='Arm finisher';
 const PROGRAM={
  name:'Winter break rebuild',
  optional:AR,
- note:'Never two nights off in a row, except Christmas Eve and Christmas Day. Short on time: do Part 1 only.',
+ note:'Rest timers are the most to rest; skip them when you are ready. Never two nights off in a row, except Christmas Eve and Christmas Day. Short on time: do Part 1 only.',
  weeks:[
   {from:'2026-12-12',to:'2026-12-18',label:'Dec 12–18',nights:'4'},
   {from:'2026-12-19',to:'2026-12-25',label:'Dec 19–25',nights:'5'},
@@ -184,27 +190,27 @@ const PROGRAM={
   {from:'2027-01-02',to:'2027-01-10',label:'Jan 2–10',nights:'5–6'}
  ],
  moves:[
- {sec:'Warm-up',name:'Warm-up',t:['5 moves','5 moves','5 moves','5 moves'],lines:['Leg swings: 10 forward and back, 10 side to side, each leg','Hip circles: 10 each direction','Arm circles: 10 forward, 10 backward','Cat-cow: 10 slow reps on hands and knees','Glute bridges: 10']},
- {sec:P1,name:['Glute bridge','Glute bridge','Long-lever glute bridge','Long-lever glute bridge'],t:['15','20','15','20'],cue:"Squeeze your glutes at the top, ribs down. Long-lever means feet farther from your butt, not farther apart."},
- {sec:P1,name:'Dead bug',t:['8 per side','10 per side','12 per side','15 per side'],cue:"Lower back stays pressed to the floor. If your arm and leg won't move together, move the arm first, then the leg."},
- {sec:P1,name:'Bird dog',t:['8 per side','10 per side','12 per side','15 per side'],cue:"Reach long with the opposite arm and leg. Hips stay level, no twisting."},
- {sec:P1,name:'Side plank',t:['15 s per side','20 s per side','25 s per side','30 s per side'],s:[15,20,25,30],k:'sides',cue:"Elbow under shoulder, knees bent is fine. Straight line from shoulder to knee."},
- {sec:P1,name:'Side-lying leg raise',t:['10 per side','12 per side','15 per side','15 per side, 2 s hold'],cue:"Hips stacked, toes pointing forward. Lift the top leg, lower it slowly."},
- {sec:P1,name:'Push-up',t:['10 total','10 total','12 total','12 total'],cue:"Full push-ups first, then finish on your knees. Elbows about 45° from your body."},
- {sec:P1,name:'Dumbbell floor press',t:['20 lb × 10','25 lb × 10','25 lb × 12','30 lb × 10'],cue:"Knee-kick the dumbbells into place. Stop just before your elbows touch the floor."},
- {sec:P1,name:'Front plank',t:['20 s','25 s','30 s','35 s'],s:[20,25,30,35],k:'hold',cue:"Squeeze your glutes and keep your hips from sagging."},
- {sec:P2,name:'Box squat',t:['10','12','15','20'],cue:"Feet shoulder-width. Sit back until you touch the 18-inch box, then stand."},
- {sec:P2,name:'Box step-up',t:['8 per leg','10 per leg','12 per leg','15 per leg'],cue:"Whole foot on the box, drive through the heel. Step down backward slowly. A hand on the wall is fine."},
- {sec:P2,name:'One-arm dumbbell row',t:['25 lb × 10 per side','25 lb × 12 per side','30 lb × 10 per side','30 lb × 12 per side'],cue:"Hand on the box, flat back. Pull your elbow toward your hip."},
- {sec:P2,name:'Standing hip flexor hold',t:['15 s per side','20 s per side','25 s per side','30 s per side'],s:[15,20,25,30],k:'legs',cue:"Knee up to hip height, stand tall. A hand on the wall is fine."},
- {sec:P2,name:'Farmer hold, walking',t:['25 lb, 60 s','25 lb, 75 s','30 lb, 60 s','30 lb, 90 s'],s:[60,75,60,90],k:'walk',cue:"Stand tall, shoulders back, slow steps."},
- {sec:P2,name:'Wall sit, halfway down',t:['3 × 15 s','3 × 20 s','3 × 20 s','3 × 25 s'],s:[15,20,20,25],k:'sets',cue:"Thighs about halfway to parallel. 10 seconds rest between holds."},
- {sec:P2,name:'Standing calf raise',t:['15','20','25','30'],cue:"All the way up onto the balls of your feet, then lower slowly."},
- {sec:P2,name:'Tibialis raise',t:['15','20','25','30'],cue:"Back on the wall, feet a little forward, heels down. Lift your toes toward your shins."},
- {sec:AR,name:'Dumbbell curl',t:['15 lb × 10','15 lb × 10','20 lb × 10','20 lb × 10'],cue:"Palms up, elbows at your sides, no swinging."},
- {sec:AR,name:'Hammer curl',t:['15 lb × 10','15 lb × 10','20 lb × 10','20 lb × 10'],cue:"Palms facing each other, lower slowly."},
- {sec:AR,name:'Tricep kickback',t:['10 lb × 10 per arm','10 lb × 10 per arm','15 lb × 10 per arm','15 lb × 10 per arm'],cue:"Hinge forward, upper arm still. Straighten the elbow and squeeze."},
- {sec:AR,name:'Lateral raise',t:['10 lb × 10','10 lb × 10','10 lb × 12','10 lb × 12'],cue:"Raise out to shoulder height with a slight bend in the elbows."}
+ {sec:'Warm-up',name:'Warm-up',r:0,t:['5 moves','5 moves','5 moves','5 moves'],lines:['Leg swings: 10 forward and back, 10 side to side, each leg','Hip circles: 10 each direction','Arm circles: 10 forward, 10 backward','Cat-cow: 10 slow reps on hands and knees','Glute bridges: 10']},
+ {sec:P1,name:['Glute bridge','Glute bridge','Long-lever glute bridge','Long-lever glute bridge'],r:15,t:['15','20','15','20'],cue:"Squeeze your glutes at the top, ribs down. Long-lever means feet farther from your butt, not farther apart."},
+ {sec:P1,name:'Dead bug',r:15,t:['8 per side','10 per side','12 per side','15 per side'],cue:"Lower back stays pressed to the floor. If your arm and leg won't move together, move the arm first, then the leg."},
+ {sec:P1,name:'Bird dog',r:15,t:['8 per side','10 per side','12 per side','15 per side'],cue:"Reach long with the opposite arm and leg. Hips stay level, no twisting."},
+ {sec:P1,name:'Side plank',r:30,t:['15 s per side','20 s per side','25 s per side','30 s per side'],s:[15,20,25,30],k:'sides',cue:"Elbow under shoulder, knees bent is fine. Straight line from shoulder to knee."},
+ {sec:P1,name:'Side-lying leg raise',r:15,t:['10 per side','12 per side','15 per side','15 per side, 2 s hold'],cue:"Hips stacked, toes pointing forward. Lift the top leg, lower it slowly."},
+ {sec:P1,name:'Push-up',r:45,t:['10 total','10 total','12 total','12 total'],cue:"Full push-ups first, then finish on your knees. Elbows about 45° from your body."},
+ {sec:P1,name:'Dumbbell floor press',r:60,t:['20 lb × 10','25 lb × 10','25 lb × 12','30 lb × 10'],cue:"Knee-kick the dumbbells into place. Stop just before your elbows touch the floor."},
+ {sec:P1,name:'Front plank',r:45,t:['20 s','25 s','30 s','35 s'],s:[20,25,30,35],k:'hold',cue:"Squeeze your glutes and keep your hips from sagging."},
+ {sec:P2,name:'Box squat',r:30,t:['10','12','15','20'],cue:"Feet shoulder-width. Sit back until you touch the 18-inch box, then stand."},
+ {sec:P2,name:'Box step-up',r:45,t:['8 per leg','10 per leg','12 per leg','15 per leg'],cue:"Whole foot on the box, drive through the heel. Step down backward slowly. A hand on the wall is fine."},
+ {sec:P2,name:'One-arm dumbbell row',r:45,t:['25 lb × 10 per side','25 lb × 12 per side','30 lb × 10 per side','30 lb × 12 per side'],cue:"Hand on the box, flat back. Pull your elbow toward your hip."},
+ {sec:P2,name:'Standing hip flexor hold',r:15,t:['15 s per side','20 s per side','25 s per side','30 s per side'],s:[15,20,25,30],k:'legs',cue:"Knee up to hip height, stand tall. A hand on the wall is fine."},
+ {sec:P2,name:'Farmer hold, walking',r:60,t:['25 lb, 60 s','25 lb, 75 s','30 lb, 60 s','30 lb, 90 s'],s:[60,75,60,90],k:'walk',cue:"Stand tall, shoulders back, slow steps."},
+ {sec:P2,name:'Wall sit, halfway down',r:45,t:['3 × 15 s','3 × 20 s','3 × 20 s','3 × 25 s'],s:[15,20,20,25],k:'sets',cue:"Thighs about halfway to parallel. 10 seconds rest between holds."},
+ {sec:P2,name:'Standing calf raise',r:15,t:['15','20','25','30'],cue:"All the way up onto the balls of your feet, then lower slowly."},
+ {sec:P2,name:'Tibialis raise',r:30,t:['15','20','25','30'],cue:"Back on the wall, feet a little forward, heels down. Lift your toes toward your shins."},
+ {sec:AR,name:'Dumbbell curl',r:30,t:['15 lb × 10','15 lb × 10','20 lb × 10','20 lb × 10'],cue:"Palms up, elbows at your sides, no swinging."},
+ {sec:AR,name:'Hammer curl',r:30,t:['15 lb × 10','15 lb × 10','20 lb × 10','20 lb × 10'],cue:"Palms facing each other, lower slowly."},
+ {sec:AR,name:'Tricep kickback',r:30,t:['10 lb × 10 per arm','10 lb × 10 per arm','15 lb × 10 per arm','15 lb × 10 per arm'],cue:"Hinge forward, upper arm still. Straighten the elbow and squeeze."},
+ {sec:AR,name:'Lateral raise',r:0,t:['10 lb × 10','10 lb × 10','10 lb × 12','10 lb × 12'],cue:"Raise out to shoulder height with a slight bend in the elbows."}
  ]
 };
 /* ===== end PROGRAM ===== */
@@ -217,7 +223,9 @@ const ls={get(k,d){try{const v=localStorage.getItem('rl-'+k);return v==null?d:JS
 const autoWeek=()=>{for(let i=NW-1;i>=0;i--)if(TODAY>=WK[i].from)return i+1;return 1};
 let manual=ls.get('week',null);if(manual&&(manual<1||manual>NW))manual=null;
 let day=ls.get('day',null);
-if(!day||day.d!==TODAY)day={d:TODAY,done:[],cur:0,start:0};
+if(!day||day.d!==TODAY)day={d:TODAY,done:[],cur:0};
+if(day.start&&day.tot==null){day.totOn=day.start;delete day.start}
+day.times=day.times||{};day.tot=day.tot||0;day.totOn=day.totOn||0;
 const save=()=>ls.set('day',day);
 const wk=()=>manual||autoWeek();
 const nm=m=>Array.isArray(m.name)?m.name[wk()-1]:m.name;
@@ -256,50 +264,86 @@ function renderList(){
   let h='',last='';
   M.forEach((m,i)=>{
     if(m.sec!==last){if(last)h+='</ul>';h+=`<h3>${m.sec}${m.sec===PROGRAM.optional?' <small>optional, 2–3 nights a week</small>':''}</h3><ul>`;last=m.sec}
-    const d=day.done.includes(i);
-    h+=`<li class="${i===day.cur?'cur':''}${d?' isdone':''}"><button type="button" class="chk" data-c="${i}" aria-pressed="${d}" aria-label="Mark ${nm(m)} done"></button><button type="button" class="row" data-i="${i}"><span class="nm">${nm(m)}</span><span class="tg">${m.t[wk()-1]}</span></button></li>`;
+    const d=day.done.includes(i),tm=day.times[i];
+    h+=`<li class="${i===day.cur?'cur':''}${d?' isdone':''}"><button type="button" class="chk" data-c="${i}" aria-pressed="${d}" aria-label="Mark ${nm(m)} done"></button><button type="button" class="row" data-i="${i}"><span><span class="nm">${nm(m)}</span>${tm?` <small class="tm">${fmt(tm)}</small>`:''}</span><span class="tg">${m.t[wk()-1]}</span></button></li>`;
   });
   $('list').innerHTML=h+'</ul>';
 }
 
-let T={g:null,i:0,end:0,left:0,run:false,id:0,lastS:-1};
-function renderNow(){
-  stopT();
+/* ---- workout total: runs from the first Start or Done, pausable ---- */
+const totMs=()=>day.tot+(day.totOn?Date.now()-day.totOn:0);
+function startTotal(){if(!day.totOn){day.totOn=Date.now();save();paintTotal()}}
+function pauseTotal(){if(day.totOn){day.tot=totMs();day.totOn=0;save();paintTotal()}}
+function paintTotal(){
+  const t=fmt(Math.floor(totMs()/1000));$('sess').textContent=t;$('tTot').textContent=t;
+  $('totBtn').textContent=day.totOn?'Pause total':(day.tot?'Resume total':'Start total');
+}
+setInterval(paintTotal,1000);
+$('totBtn').addEventListener('click',()=>{unlock();day.totOn?pauseTotal():startTotal()});
+
+/* ---- move timer: counts down for timed moves, counts up for rep moves; rest counts down between moves ---- */
+let T={mode:'idle',g:null,i:0,end:0,left:0,run:false,id:0,lastS:-1,up0:0,upAcc:0};
+function clearT(){clearInterval(T.id);T.run=false}
+const prim=t=>{$('tStart').textContent=t};
+function renderCard(){
   const m=M[day.cur],w=wk();
   $('nSec').textContent=m.sec;$('nPos').textContent=(day.cur+1)+' of '+M.length;
   $('nName').textContent=nm(m);$('nTarget').textContent=m.t[w-1];
   $('nLines').innerHTML=(m.lines||[]).map(x=>'<li>'+x+'</li>').join('');
   $('nCue').textContent=m.cue||'';
-  T.g=segs(m);$('timer').hidden=!T.g;
-  if(T.g)resetT();
   $('bDone').textContent=day.cur===M.length-1?'Done':'Done, next';
 }
-function paintT(ms){
-  const sg=T.g[T.i],sec=Math.max(0,Math.ceil(ms/1000));
-  $('tSeg').textContent=sg.l;$('tClock').textContent=fmt(sec);
-  $('timer').classList.toggle('rest',!!sg.r);
-  $('tBar').style.width=(100*(1-ms/(sg.s*1000)))+'%';
+function renderNow(){renderCard();prepMove(false)}
+function prepMove(autoUp){
+  clearT();const m=M[day.cur];
+  T.g=segs(m);T.i=0;T.lastS=-1;T.upAcc=0;
+  $('tAdd').hidden=true;$('tAlt').textContent='Reset';
+  if(T.g){T.mode='down';T.left=T.g[0].s*1000;$('tBarWrap').hidden=false;paintDown(T.left);prim('Start timer')}
+  else{T.mode='up';$('tBarWrap').hidden=true;$('timer').classList.remove('rest');$('tSeg').textContent='Time on this move';paintUp();prim('Start');if(autoUp)startUp()}
 }
-function resetT(){stopT();T.i=0;T.left=T.g[0].s*1000;T.lastS=-1;paintT(T.left);$('tStart').textContent='Start timer'}
-function stopT(){clearInterval(T.id);T.run=false}
-function tick(){
-  let ms=T.end-Date.now();
-  const s=Math.ceil(ms/1000);
+const upMs=()=>T.upAcc+(T.run&&T.mode==='up'?Date.now()-T.up0:0);
+function paintUp(){$('tClock').textContent=fmt(Math.floor(upMs()/1000))}
+function startUp(){T.up0=Date.now();T.run=true;prim('Pause');T.id=setInterval(paintUp,250);paintUp();wake()}
+function paintDown(ms){
+  const sg=T.g[T.i];
+  $('tSeg').textContent=sg.l;$('tClock').textContent=fmt(Math.max(0,Math.ceil(ms/1000)));
+  $('timer').classList.toggle('rest',!!sg.r);
+  $('tBar').style.width=Math.min(100,100*(1-ms/(sg.s*1000)))+'%';
+}
+function startDown(){T.end=Date.now()+T.left;T.run=true;prim('Pause');T.id=setInterval(tickDown,200);wake()}
+function tickDown(){
+  let ms=T.end-Date.now();const s=Math.ceil(ms/1000);
   if(s!==T.lastS&&s<=3&&s>0)beep(660,.09);T.lastS=s;
   if(ms<=0){
-    beep(990,.35);buzz();T.i++;
+    beep(990,.35);buzz();
+    if(T.mode==='rest'){prepMove(true);return}
+    T.i++;
     if(T.i<T.g.length){T.left=T.g[T.i].s*1000;T.end=Date.now()+T.left;ms=T.left;T.lastS=-1}
-    else{stopT();T.i=T.g.length-1;paintT(0);$('tSeg').textContent='Complete';$('tStart').textContent='Start again';markDone(day.cur,true);T.left=0;return}
+    else{clearT();finishMove(T.g.filter(x=>!x.r).reduce((a,x)=>a+x.s,0));return}
   }
-  paintT(ms);
+  paintDown(ms);
+}
+function startRest(sec){
+  clearT();T.mode='rest';T.g=[{l:'Rest · get ready',s:sec,r:1}];T.i=0;T.left=sec*1000;T.lastS=-1;
+  $('tBarWrap').hidden=false;$('tAdd').hidden=false;$('tAlt').textContent='Skip rest';paintDown(T.left);startDown();
+}
+function finishMove(sec){
+  if(sec)day.times[day.cur]=sec;
+  markDone(day.cur,true);
+  const rest=M[day.cur].r||0;
+  if(day.cur<M.length-1){day.cur++;save();renderList();renderCard();rest?startRest(rest):prepMove(true)}
+  else{clearT();T.mode='idle';$('tBarWrap').hidden=true;$('tAdd').hidden=true;$('timer').classList.remove('rest');$('tSeg').textContent='All done · tap Finish tonight';$('tClock').textContent=fmt(Math.floor(totMs()/1000));prim('Start');$('fin').scrollIntoView({behavior:'smooth',block:'center'})}
 }
 $('tStart').addEventListener('click',()=>{
-  unlock();startSess();
-  if(T.run){T.left=T.end-Date.now();stopT();$('tStart').textContent='Resume';return}
-  if(T.left<=0)resetT();
-  T.end=Date.now()+T.left;T.run=true;$('tStart').textContent='Pause';T.id=setInterval(tick,200);wake();
+  unlock();startTotal();
+  if(T.mode==='idle')prepMove(false);
+  if(T.mode==='up'){if(T.run){T.upAcc=upMs();clearT();prim('Resume')}else startUp();return}
+  if(T.run){T.left=T.end-Date.now();clearT();prim('Resume');return}
+  if(T.left<=0)prepMove(false);
+  startDown();
 });
-$('tReset').addEventListener('click',resetT);
+$('tAlt').addEventListener('click',()=>{if(T.mode==='rest')prepMove(true);else prepMove(false)});
+$('tAdd').addEventListener('click',()=>{if(T.mode!=='rest')return;T.g[0].s+=15;if(T.run)T.end+=15000;else T.left+=15000;paintDown(T.run?T.end-Date.now():T.left)});
 
 let ac=null,wl=null;
 function unlock(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
@@ -307,11 +351,12 @@ function beep(f,d){if(!ac)return;try{const o=ac.createOscillator(),g=ac.createGa
 function buzz(){try{navigator.vibrate&&navigator.vibrate(250)}catch(e){}}
 async function wake(){try{if(!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
 
-function startSess(){if(!day.start){day.start=Date.now();save()}}
-setInterval(()=>{if(day.start)$('sess').textContent=fmt(Math.floor((Date.now()-day.start)/1000))},1000);
-
 function markDone(i,on){const has=day.done.includes(i);if(on&&!has)day.done.push(i);if(!on&&has)day.done=day.done.filter(x=>x!==i);save();renderList()}
-$('bDone').addEventListener('click',()=>{unlock();startSess();markDone(day.cur,true);if(day.cur<M.length-1){day.cur++;save();renderList();renderNow()}else{$('fin').scrollIntoView({behavior:'smooth',block:'center'})}});
+$('bDone').addEventListener('click',()=>{
+  unlock();startTotal();
+  const sec=T.mode==='up'?Math.round(upMs()/1000):0;
+  finishMove(sec);
+});
 $('bPrev').addEventListener('click',()=>{if(day.cur>0){day.cur--;save();renderList();renderNow()}});
 $('list').addEventListener('click',e=>{
   const c=e.target.closest('[data-c]');if(c){const i=+c.dataset.c;markDone(i,!day.done.includes(i));return}
@@ -320,8 +365,9 @@ $('list').addEventListener('click',e=>{
 $('weeks').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=+b.dataset.w;manual=w&&w!==autoWeek()?w:null;ls.set('week',manual);renderWeeks();renderList();renderNow()});
 $('fin').addEventListener('click',()=>{
   const n=ls.get('nights',[]);if(!n.includes(TODAY)){n.push(TODAY);ls.set('nights',n)}
+  pauseTotal();
   const p=day.done.filter(i=>M[i].sec!==PROGRAM.optional).length,tot=M.filter(m=>m.sec!==PROGRAM.optional).length;
-  $('finMsg').textContent='Logged tonight: '+p+' of '+tot+' plan moves'+(day.start?', '+fmt(Math.floor((Date.now()-day.start)/1000))+' total':'')+'.';
+  $('finMsg').textContent='Logged tonight: '+p+' of '+tot+' plan moves, '+fmt(Math.floor(totMs()/1000))+' total.';
   renderNights();
 });
 
@@ -368,7 +414,7 @@ $('hrBtn').addEventListener('click',async()=>{
 const first=M.findIndex((m,i)=>!day.done.includes(i));
 if(day.cur==null||day.cur>=M.length||day.done.includes(day.cur))day.cur=first<0?0:first;
 renderWeeks();renderList();renderNow();
-if(day.start)$('sess').textContent=fmt(Math.floor((Date.now()-day.start)/1000));
+paintTotal();
 
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
