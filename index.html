@@ -69,6 +69,15 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 .how ol,.how ul{padding-left:20px}
 .how li{margin:3px 0}
 .how>div{padding-bottom:12px}
+.hurt summary::after{border-color:#ffd166}
+.how .ease{background:rgba(255,255,255,.08);border-radius:10px;padding:10px 12px;color:#fff;margin:10px 0}
+.pr{display:flex;gap:10px;align-items:flex-start;margin:10px 0}
+.pr i{flex:none;width:14px;height:14px;border-radius:50%;margin-top:5px}
+.pr i.sq{border-radius:3px}
+.pr b{display:block}
+.pr p{margin:2px 0 0}
+.box .pr p{color:var(--mute)}
+.how .pr b{color:#fff}.how .pr p{color:#e3eee7}
 .timer{margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.16)}
 .tseg{font-size:15px;color:#b9d2c4;font-weight:600}
 .tclock{font-size:clamp(84px,26vw,150px);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
@@ -102,6 +111,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
     <div class="hrpill" id="hrPill" hidden><span>HR</span><b id="hrPillVal">--</b><span id="hrPillZone"></span></div>
     <div class="btns"><button id="bPrev">Back</button><button class="go" id="bDone">Done, next</button></div>
     <details class="how" id="nHow"><summary>Explain this move</summary><div id="nHowBody"></div></details>
+    <details class="how hurt" id="nPain"><summary>Something hurts?</summary><div id="nPainBody"></div></details>
   </div>
 </section>
 
@@ -164,13 +174,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
     <p class="msg" id="nightsLine" style="margin-top:0"></p>
     <button class="go" id="fin">Finish tonight</button>
     <p class="msg" id="finMsg"></p>
-    <details><summary>Pain rule</summary>
-      <ul>
-        <li>Up to 3 out of 10 is fine if it stays steady and is back to normal by morning.</li>
-        <li>4 or more, getting sharper, or worse next morning: drop that move to last week's numbers or skip it tonight.</li>
-        <li>See a doctor or physical therapist for pain down a leg, numbness, tingling, weakness, a swollen or giving-out joint, or no improvement after 2–3 weeks.</li>
-      </ul>
-    </details>
+    <details open><summary>Pain rule: green, yellow, red</summary><div id="painFull"></div></details>
     <details><summary>Nights per week</summary>
       <table><tbody id="nightsTable"></tbody></table>
       <p class="msg" id="progNote"></p>
@@ -188,7 +192,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 <script>
 {
 /* ===== PROGRAM: edit this block to change the plan ===== */
-/* r = rest in seconds after the move (0 = go straight on). why / how / tips fill the "Explain this move" dropdown. */
+/* r = rest in seconds after the move (0 = go straight on). why / how / tips fill the "Explain this move" dropdown; ease is the easier version shown under "Something hurts?". */
 const P1='Part 1: Floor',P2='Part 2: Standing',P3='Part 3: Cardio',AR='Arm finisher';
 const PROGRAM={
  name:'Winter break rebuild',
@@ -205,116 +209,153 @@ const PROGRAM={
   lines:['Leg swings: 10 forward and back, 10 side to side, each leg','Hip circles: 10 each direction','Arm circles: 10 forward, 10 backward','Cat-cow: 10 slow reps on hands and knees','Glute bridges: 10'],
   why:"Gets blood into your hips, back and shoulders so the first real moves don't feel stiff, and lowers the chance of tweaking a cold joint.",
   how:["Leg swings: hold the wall, swing one leg forward and back, then across your body side to side.","Hip circles: hands on hips, draw big slow circles like a hula hoop.","Arm circles: arms straight out, small circles growing to big ones.","Cat-cow: on hands and knees, round your back up as you breathe out, let it sag as you breathe in.","Glute bridges: on your back, knees bent, lift your hips and lower."],
-  tips:["Smooth and easy. You're loosening up, not stretching hard.","If one spot feels tight tonight, give it a few extra reps."]},
+  tips:["Smooth and easy. You're loosening up, not stretching hard.","If one spot feels tight tonight, give it a few extra reps."],
+  ease:"Make every movement smaller and slower, and skip any one that pinches."},
  {sec:P1,name:['Glute bridge','Glute bridge','Long-lever glute bridge','Long-lever glute bridge'],r:15,t:['15','20','15','20'],
   cue:"Squeeze your glutes at the top, ribs down. Long-lever means feet farther from your butt, not farther apart.",
   why:"Strengthens your glutes, the main engine for climbing, lifting off the floor and driving your hips. Strong glutes take load off your lower back.",
   how:["Lie on your back, knees bent, feet flat and hip-width apart, arms at your sides.","Brace your stomach and press through your heels.","Lift your hips until shoulders, hips and knees make a straight line.","Squeeze your glutes for one second at the top, then lower slowly."],
-  tips:["Feel it in your butt, not your lower back. If your back takes over, don't lift as high.","Hamstrings cramping: bring your feet a little closer.","Long-lever (weeks 3–4): walk your feet farther from your butt, not wider apart."]},
+  tips:["Feel it in your butt, not your lower back. If your back takes over, don't lift as high.","Hamstrings cramping: bring your feet a little closer.","Long-lever (weeks 3–4): walk your feet farther from your butt, not wider apart."],
+  ease:"Lift only halfway, feet a little closer to your butt. Back aches: tuck your tailbone slightly before you lift. Weeks 3–4: go back to the regular bridge."},
  {sec:P1,name:'Dead bug',r:15,t:['8 per side','10 per side','12 per side','15 per side'],
   cue:"Lower back stays pressed to the floor. If your arm and leg won't move together, move the arm first, then the leg.",
   why:"Trains your deep core and hip flexors to hold your spine still while your arms and legs move. That's what protects your back when you carry, lift or twist.",
   how:["Lie on your back, arms straight up toward the ceiling, knees bent 90° over your hips.","Press your lower back flat into the floor.","Slowly lower your right arm overhead and straighten your left leg toward the floor at the same time.","Stop before your back arches, bring them back, then do the left arm and right leg."],
-  tips:["Breathe out as you reach.","Slow beats fast: about 3 seconds out and 3 back.","Coordination off: move the arm first, then the leg, until it clicks."]},
+  tips:["Breathe out as you reach.","Slow beats fast: about 3 seconds out and 3 back.","Coordination off: move the arm first, then the leg, until it clicks."],
+  ease:"Keep your arms still and move only your legs, or just tap one heel to the floor at a time with your knee bent."},
  {sec:P1,name:'Bird dog',r:15,t:['8 per side','10 per side','12 per side','15 per side'],
   cue:"Reach long with the opposite arm and leg. Hips stay level, no twisting.",
   why:"Builds the low-back and core stability that keeps your spine steady on uneven ground and under a load.",
   how:["Hands under shoulders, knees under hips.","Brace your stomach.","Reach your right arm forward and left leg back until both are level with your body.","Hold 2 seconds, return slowly, then switch sides."],
-  tips:["Picture a glass of water on your lower back. Don't spill it.","Reach long, not high.","Squeeze the glute of the leg that's reaching back."]},
+  tips:["Picture a glass of water on your lower back. Don't spill it.","Reach long, not high.","Squeeze the glute of the leg that's reaching back."],
+  ease:"Reach only the arm, or only the leg, sliding it along the floor."},
  {sec:P1,name:'Side plank',r:30,t:['15 s per side','20 s per side','25 s per side','30 s per side'],s:[15,20,25,30],k:'sides',
   cue:"Elbow under shoulder, knees bent is fine. Straight line from shoulder to knee.",
   why:"Strengthens the sides of your core and hips, which keep you steady on side-hills and when you carry something in one hand.",
   how:["Lie on your right side, elbow under your shoulder, knees bent (legs straight is harder).","Lift your hips so you're in a straight line from head to knees.","Hold and breathe normally.","The timer gives you 5 seconds to switch, then the left side."],
-  tips:["Push the floor away with your elbow so your shoulder doesn't sink.","Keep your hips forward, not piked back.","Shaking near the end is normal."]},
+  tips:["Push the floor away with your elbow so your shoulder doesn't sink.","Keep your hips forward, not piked back.","Shaking near the end is normal."],
+  ease:"Knees bent, hips a little lower, and cut the hold in half. Shoulder hurts: stand and lean sideways into the wall on your forearm instead."},
  {sec:P1,name:'Side-lying leg raise',r:15,t:['10 per side','12 per side','15 per side','15 per side, 2 s hold'],
   cue:"Hips stacked, toes pointing forward. Lift the top leg, lower it slowly.",
   why:"Works your outer hip, which keeps your knees tracking straight and your pelvis level when you step up or walk rough ground.",
   how:["Lie on your side, bottom knee bent for balance, top leg straight.","Turn your top toes slightly toward the floor.","Lift the top leg 12 to 18 inches, leading with your heel.","Lower slowly. Do all reps, then roll over and do the other side."],
-  tips:["Don't let your hips roll back.","You should feel it on the side of your butt, not the front of your hip.","Week 4: hold 2 seconds at the top."]},
+  tips:["Don't let your hips roll back.","You should feel it on the side of your butt, not the front of your hip.","Week 4: hold 2 seconds at the top."],
+  ease:"Lift lower and slower. Front of the hip pinches: bend the top knee slightly."},
  {sec:P1,name:'Push-up',r:45,t:['10 total','10 total','12 total','12 total'],
   cue:"Full push-ups first, then finish on your knees. Elbows about 45° from your body.",
   why:"Builds your chest, shoulders and triceps: pushing strength and a big part of the shirt-off look.",
   how:["Hands a little wider than your shoulders, body straight from head to heels.","Lower your chest to about a fist's height from the floor, elbows about 45° from your body.","Push back up to straight arms.","When full reps slow down, drop to your knees and finish the count."],
-  tips:["Squeeze your glutes so your hips don't sag.","Elbows cranky: turn your hands slightly outward.","Try to get one more full rep before dropping to your knees each week."]},
+  tips:["Squeeze your glutes so your hips don't sag.","Elbows cranky: turn your hands slightly outward.","Try to get one more full rep before dropping to your knees each week."],
+  ease:"Do them all on your knees, or with your hands on the box. Shoulder or elbow hurts: hands a little wider and turned out, and don't go as deep."},
  {sec:P1,name:'Dumbbell floor press',r:60,t:['20 lb × 10','25 lb × 10','25 lb × 12','30 lb × 10'],
   cue:"Knee-kick the dumbbells into place. Stop just before your elbows touch the floor.",
   why:"Builds chest and triceps with real weight while the floor keeps your shoulders safe.",
   how:["Sit with the dumbbells standing on your thighs, lie back and use your knees to kick them up beside your chest.","Knees bent, feet flat.","Press straight up until your arms are straight.","Lower until your elbows almost touch the floor, then press again."],
-  tips:["Elbows about 45° from your body, not straight out.","Stop just before your elbows touch to avoid the funny-bone tingle.","The last 2 reps should be hard but clean."]},
+  tips:["Elbows about 45° from your body, not straight out.","Stop just before your elbows touch to avoid the funny-bone tingle.","The last 2 reps should be hard but clean."],
+  ease:"Use 5 lb lighter, or press one arm at a time. Shoulder hurts: tuck your elbows closer to your sides."},
  {sec:P1,name:'Front plank',r:45,t:['20 s','25 s','30 s','35 s'],s:[20,25,30,35],k:'hold',
   cue:"Squeeze your glutes and keep your hips from sagging.",
   why:"Builds the whole front of your core so it doesn't sag under a pack, and it's the base for a flatter, harder midsection.",
   how:["Forearms on the floor, elbows under your shoulders.","Step your feet back so your body is straight from head to heels.","Squeeze your glutes and brace like you're about to get punched.","Hold for the timer, breathing steadily."],
-  tips:["Hips level: not up in the air, not sagging.","Can't finish: drop to your knees for the rest of the time.","Look at the floor just ahead of your hands."]},
+  tips:["Hips level: not up in the air, not sagging.","Can't finish: drop to your knees for the rest of the time.","Look at the floor just ahead of your hands."],
+  ease:"Drop to your knees, or put your forearms on the box. Back aches: squeeze your glutes harder and shorten the hold."},
  {sec:P2,name:'Box squat',r:30,t:['10','12','15','20'],
   cue:"Feet shoulder-width. Sit back until you touch the 18-inch box, then stand.",
   why:"Builds legs and glutes for climbing and getting up off the ground. The box sets a depth your knees and hips can handle.",
   how:["Stand in front of the box, feet shoulder-width, toes slightly out.","Push your hips back and bend your knees until your butt touches the box.","Touch it, don't flop down.","Drive through your whole foot to stand tall."],
-  tips:["Knees follow your toes; don't let them cave in.","Arms straight out front help your balance.","Too easy: pause 2 seconds on the box, or hold a dumbbell at your chest."]},
+  tips:["Knees follow your toes; don't let them cave in.","Arms straight out front help your balance.","Too easy: pause 2 seconds on the box, or hold a dumbbell at your chest."],
+  ease:"Sit to a higher seat, like a chair, and do fewer reps. Knee hurts: push your hips back more so your shins stay more upright."},
+ {sec:P2,name:'Dumbbell Romanian deadlift',r:45,t:['15 lb × 10','20 lb × 10','25 lb × 10','30 lb × 10'],
+  cue:"Soft knees, push your hips back, flat back. The dumbbells slide down your thighs to just below your knees.",
+  why:"Teaches you to lift by hinging at the hips, the safe way to pick up anything heavy, including a person. Builds your hamstrings, glutes and the muscles along your spine that protect your back and knees.",
+  how:["Stand tall, a dumbbell in each hand in front of your thighs, feet hip-width.","Unlock your knees a little and keep that bend.","Push your hips straight back and slide the dumbbells down your thighs, back flat, until you feel a stretch in your hamstrings, about just below your knees.","Squeeze your glutes and drive your hips forward to stand tall."],
+  tips:["It's hips back, not a squat: your knees barely bend more.","Keep the dumbbells touching your legs the whole way.","Stop when your back wants to round."],
+  ease:"Lighter dumbbells and stop at your knees. If your back aches, skip it tonight and do 10 extra glute bridges."},
  {sec:P2,name:'Box step-up',r:45,t:['8 per leg','10 per leg','12 per leg','15 per leg'],
   cue:"Whole foot on the box, drive through the heel. Step down backward slowly. A hand on the wall is fine.",
   why:"Single-leg strength for climbing. It's the closest thing in your space to hiking uphill.",
   how:["Face the box and put your whole right foot on it.","Lean forward a little and push through your right heel to stand up on top.","Bring your left foot up.","Step down backward slowly, left foot then right. Do all reps on one leg, then switch."],
-  tips:["The top leg does the work; don't bounce off the bottom foot.","A hand on the wall is fine.","Knees complain: use the bottom stair this week."]},
+  tips:["The top leg does the work; don't bounce off the bottom foot.","A hand on the wall is fine.","Knee hurts: open Something hurts? for the easier version."],
+  ease:"Go slower with a hand on the wall and do fewer reps. If your knee still hurts, swap tonight's step-ups for 2 extra sets of glute bridges."},
  {sec:P2,name:'One-arm dumbbell row',r:45,t:['25 lb × 10 per side','25 lb × 12 per side','30 lb × 10 per side','30 lb × 12 per side'],
   cue:"Hand on the box, flat back. Pull your elbow toward your hip.",
   why:"Builds your upper back and lats, which hold your shoulders back under a pack and give your back width.",
   how:["Left hand and left knee on the box, right foot on the floor.","Back flat, dumbbell hanging under your right shoulder.","Pull the dumbbell toward your hip, elbow close to your side.","Lower all the way down. Do all reps, then switch sides."],
-  tips:["Pull with your back, not your arm.","Squeeze your shoulder blade at the top.","Don't twist your body to swing the weight up."]},
+  tips:["Pull with your back, not your arm.","Squeeze your shoulder blade at the top.","Don't twist your body to swing the weight up."],
+  ease:"Use a lighter dumbbell. Back aches: put more weight on the hand on the box and keep your back flat."},
  {sec:P2,name:'Standing hip flexor hold',r:15,t:['15 s per side','20 s per side','25 s per side','30 s per side'],s:[15,20,25,30],k:'legs',
   cue:"Knee up to hip height, stand tall. A hand on the wall is fine.",
   why:"Strengthens the muscles that lift your knee on every uphill step. When they're weak, your lower back picks up the slack.",
   how:["Stand tall next to the wall, a hand on it if you need it.","Lift your right knee to hip height.","Hold it there without leaning back.","The timer gives you 5 seconds to switch, then the left leg."],
-  tips:["Stay tall; don't lean back or round forward.","Point your toes slightly up.","Harder: let go of the wall."]},
+  tips:["Stay tall; don't lean back or round forward.","Point your toes slightly up.","Harder: let go of the wall."],
+  ease:"Lift the knee lower, or rest that foot on the box while you hold. Front of the hip pinches: lower the knee."},
  {sec:P2,name:'Farmer hold, walking',r:60,t:['25 lb, 60 s','25 lb, 75 s','30 lb, 60 s','30 lb, 90 s'],s:[60,75,60,90],k:'walk',
   cue:"Stand tall, shoulders back, slow steps.",
   why:"Builds grip, traps, shoulders and core for carrying heavy things: packs, meat, firewood, people.",
   how:["Squat down and pick up a dumbbell in each hand with a flat back.","Stand tall, shoulders back and down.","Walk with slow, short steps around your space until the timer ends.","Set them down with a flat back."],
-  tips:["Don't let the weights swing.","Grip giving out early is normal and gets better fast.","Breathe; don't hold your breath."]},
+  tips:["Don't let the weights swing.","Grip giving out early is normal and gets better fast.","Breathe; don't hold your breath."],
+  ease:"Use lighter dumbbells or walk for half the time. Back aches: stand taller and walk slower."},
  {sec:P2,name:'Wall sit, halfway down',r:45,t:['3 × 15 s','3 × 20 s','3 × 20 s','3 × 25 s'],s:[15,20,20,25],k:'sets',
   cue:"Thighs about halfway to parallel. 10 seconds rest between holds.",
   why:"Builds quad endurance for long downhills, and going only halfway keeps it easy on your knees.",
   how:["Back flat against the wall, feet about two feet out and shoulder-width apart.","Slide down until your thighs are about halfway to parallel.","Hold for the timer, then stand and rest 10 seconds.","Do 3 holds."],
-  tips:["Knees over your ankles, not past your toes.","Knees hurt: slide up higher.","Keep your hands off your thighs."]},
+  tips:["Knees over your ankles, not past your toes.","Knees hurt: slide up higher.","Keep your hands off your thighs."],
+  ease:"Slide up higher and shorten each hold. Pain around the kneecap: walk your feet farther from the wall."},
  {sec:P2,name:'Standing calf raise',r:15,t:['15','20','25','30'],
   cue:"All the way up onto the balls of your feet, then lower slowly.",
   why:"Strong calves and Achilles carry you up steep ground and through long days on your feet.",
-  how:["Stand with the balls of your feet on a stair edge, or flat on the floor, a hand on the wall.","Rise up as high as you can.","Pause one second at the top.","Lower slowly, heels below the step if you're on a stair."],
-  tips:["Slow on the way down does the most good.","Harder: one leg at a time."]},
+  how:["Stand flat on the floor, feet hip-width, a hand on the wall.","Rise up as high as you can.","Pause one second at the top.","Lower slowly all the way down."],
+  tips:["Slow on the way down does the most good.","Harder: one leg at a time."],
+  ease:"Smaller range and slower, both feet, hand on the wall."},
  {sec:P2,name:'Tibialis raise',r:30,t:['15','20','25','30'],
   cue:"Back on the wall, feet a little forward, heels down. Lift your toes toward your shins.",
   why:"Strengthens your shins, which take a beating on downhills and help protect your knees and ankles.",
   how:["Lean your back against the wall, feet about a foot out.","Keep your heels down and legs straight.","Lift your toes toward your shins as high as you can.","Lower slowly and repeat."],
-  tips:["Feet farther from the wall makes it harder.","Expect a burn on the front of your shins."]},
+  tips:["Feet farther from the wall makes it harder.","Expect a burn on the front of your shins."],
+  ease:"Move your feet closer to the wall."},
  {sec:P3,name:'Step-up intervals',r:60,t:['4 × 1 min','5 × 1 min','4 × 2 min','3 × 3 min'],s:[60,60,120,180],n:[4,5,4,3],e:30,k:'int',
   cue:"Up, up, down, down at a steady pace. March in place during the easy 30 seconds.",
   why:"Builds your heart and lungs for long climbs in elk country and for lasting longer at anything hard. Strength alone runs out of gas.",
-  how:["Face the box (or the bottom stair).","Step up right, up left, down right, down left, in a steady rhythm.","Keep going for the whole work interval.","During the easy 30 seconds, march in place. Don't stop moving."],
-  tips:["Pace: you can still talk in short sentences.","With your watch connected, aim for Zone 2 to 3.","Switch your lead leg each round.","Knees complain: use the bottom stair instead of the box."]},
+  how:["Face the box.","Step up right, up left, down right, down left, in a steady rhythm.","Keep going for the whole work interval.","During the easy 30 seconds, march in place. Don't stop moving."],
+  tips:["Pace: you can still talk in short sentences.","With your watch connected, aim for Zone 2 to 3.","Switch your lead leg each round.","Knees complain: switch to high-knee marching in place for the rest of the round."],
+  ease:"Switch to high-knee marching in place for the rest of the round. Can't talk at all: slow down."},
  {sec:AR,name:'Dumbbell curl',r:30,t:['15 lb × 10','15 lb × 10','20 lb × 10','20 lb × 10'],
   cue:"Palms up, elbows at your sides, no swinging.",
   why:"Builds the front of your upper arm, for carrying and for the look.",
   how:["Stand tall, dumbbells at your sides, palms facing forward.","Curl them up, keeping your elbows pinned to your sides.","Squeeze at the top.","Lower over 2 to 3 seconds."],
-  tips:["No swinging. If you have to swing, the weight is too heavy.","Full stretch at the bottom of every rep."]},
+  tips:["No swinging. If you have to swing, the weight is too heavy.","Full stretch at the bottom of every rep."],
+  ease:"Use 5 lb lighter. Elbow hurts: switch to the hammer grip."},
  {sec:AR,name:'Hammer curl',r:30,t:['15 lb × 10','15 lb × 10','20 lb × 10','20 lb × 10'],
   cue:"Palms facing each other, lower slowly.",
   why:"Works your biceps and the muscle underneath them plus your forearms: arm thickness and grip.",
   how:["Stand tall, dumbbells at your sides, palms facing each other.","Curl them up, elbows pinned.","Squeeze at the top.","Lower slowly."],
-  tips:["Keep your wrists straight.","Alternating arms is fine."]},
+  tips:["Keep your wrists straight.","Alternating arms is fine."],
+  ease:"Use 5 lb lighter, or alternate arms."},
  {sec:AR,name:'Tricep kickback',r:30,t:['10 lb × 10 per arm','10 lb × 10 per arm','15 lb × 10 per arm','15 lb × 10 per arm'],
   cue:"Hinge forward, upper arm still. Straighten the elbow and squeeze.",
   why:"Your triceps make up most of your upper arm, so they're what makes arms look bigger.",
   how:["Left hand and knee on the box, back flat.","Right upper arm against your side, parallel to the floor, elbow bent.","Straighten your elbow until your arm is straight back.","Squeeze, then lower slowly. Do all reps, then switch."],
-  tips:["Only your forearm moves; your upper arm stays put.","Light with a hard squeeze beats heavy and swinging."]},
+  tips:["Only your forearm moves; your upper arm stays put.","Light with a hard squeeze beats heavy and swinging."],
+  ease:"Use a lighter dumbbell and a smaller range."},
  {sec:AR,name:'Lateral raise',r:0,t:['10 lb × 10','10 lb × 10','10 lb × 12','10 lb × 12'],
   cue:"Raise out to shoulder height with a slight bend in the elbows.",
   why:"Builds the sides of your shoulders, which make your shoulders look wider.",
   how:["Stand tall, dumbbells at your sides.","With a slight bend in your elbows, raise them out to the sides.","Stop at shoulder height.","Lower slowly over 2 to 3 seconds."],
-  tips:["Lead with your elbows.","Don't shrug your shoulders up.","Light weight is normal for this one."]}
+  tips:["Lead with your elbows.","Don't shrug your shoulders up.","Light weight is normal for this one."],
+  ease:"Use 5 lb, or raise only halfway. Shoulder pinches: thumbs slightly up and raise a little in front of your body."}
  ]
 };
 /* ===== end PROGRAM ===== */
 
+/* Pain rule shown in "Something hurts?" on every move and in the rules box. */
+const PAIN=[
+ {c:'#27ae60',h:'Green: keep going',t:"Burning in the muscle you're working, being out of breath, shaking, and dull soreness on both sides a day or two later that eases once you warm up. Up to 3 out of 10 that stays steady."},
+ {c:'#f2c94c',h:'Yellow: change the move tonight',t:"4 or 5 out of 10, an ache in a knee, hip, shoulder or your back that builds rep to rep, or pain that's worse the next morning than before you trained. Do the easier version, use less weight or fewer reps, or don't go as deep. Next time, repeat last week's numbers for that move."},
+ {c:'#eb5757',h:'Red: stop that move tonight',t:"6 or more out of 10; sharp, stabbing or pinching pain; a joint that catches, locks or gives out; new swelling; or pain, numbness or tingling running down an arm or leg. Skip that move for 2 or 3 days. If it isn't clearly better in a week, see a doctor or physical therapist."},
+ {c:'#b3261e',sq:1,h:'Get help now: call 911',t:"Chest pain or pressure, fainting, or dizziness that doesn't pass with rest. Or back pain with numbness in your groin or inner thighs, new trouble controlling your bladder or bowels, or a leg that suddenly goes weak."}
+];
+const PAIN_AM="Next-morning check: your back, hips and knees should feel no worse than before you trained. If they do, count that night as yellow.";
+const painHTML=()=>PAIN.map(x=>`<div class="pr"><i class="${x.sq?'sq':''}" style="background:${x.c}"></i><div><b>${x.h}</b><p>${x.t}</p></div></div>`).join('');
 const M=PROGRAM.moves,WK=PROGRAM.weeks,NW=WK.length;
 const $=id=>document.getElementById(id);
 const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -354,6 +395,7 @@ function renderWeeks(){
    +(manual?`<button type="button" data-w="0">Back to this week</button>`:'')+`<p class="nights" id="nightsTop"></p>`;
   $('nightsTable').innerHTML=WK.map((x,i)=>`<tr><td>Week ${i+1} · ${x.label}</td><td>${x.nights} nights</td></tr>`).join('');
   $('progNote').textContent=PROGRAM.note||'';
+  $('painFull').innerHTML=painHTML()+'<p class="msg">'+PAIN_AM+'</p>';
   dateline();renderNights();
 }
 function renderNights(){
@@ -394,6 +436,8 @@ function renderCard(){
   $('nCue').textContent=m.cue||'';
   $('nHowBody').innerHTML=(m.why?'<h4>What it does</h4><p>'+m.why+'</p>':'')+(m.how?'<h4>How to do it</h4><ol>'+m.how.map(x=>'<li>'+x+'</li>').join('')+'</ol>':'')+(m.tips?'<h4>Tips</h4><ul>'+m.tips.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'');
   $('nHow').hidden=!m.why;$('nHow').open=false;
+  $('nPainBody').innerHTML=(m.ease?'<h4>Try this instead</h4><p class="ease">'+m.ease+'</p>':'')+'<h4>How bad is it?</h4>'+painHTML();
+  $('nPain').open=false;
   $('bDone').textContent=day.cur===M.length-1?'Done':'Done, next';
 }
 function renderNow(){renderCard();prepMove(false)}
