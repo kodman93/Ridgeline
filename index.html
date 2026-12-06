@@ -69,6 +69,18 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 .how ol,.how ul{padding-left:20px}
 .how li{margin:3px 0}
 .how>div{padding-bottom:12px}
+.figbox{position:relative;margin-top:12px;border-radius:12px;background:rgba(0,0,0,.2);cursor:pointer}
+.fig{aspect-ratio:320/200;max-height:230px;margin:0 auto}
+.rlfig{display:block;width:100%;height:100%}
+.rlfig .lb{fill:none;stroke:#f2f7f3;stroke-linecap:round;stroke-linejoin:round}
+.rlfig .ar{stroke-width:8}.rlfig .lg{stroke-width:10}.rlfig .ts{stroke-width:16}.rlfig .nk{stroke-width:7}
+.rlfig .hd{fill:#f2f7f3}.rlfig .tf{fill:#f2f7f3;stroke:#f2f7f3;stroke-width:8;stroke-linejoin:round}
+.rlfig .fl{stroke:rgba(255,255,255,.35);stroke-width:2}.rlfig .pr{fill:rgba(255,255,255,.07);stroke:rgba(255,255,255,.4);stroke-width:2}
+.rlfig .wl{stroke-width:4}.rlfig .db{fill:var(--blaze)}
+.rlfig .arw line{stroke:#ffb08a;stroke-width:3;stroke-linecap:round}.rlfig .ah{fill:#ffb08a}
+.figlbl{position:absolute;left:12px;top:8px;font-weight:600;font-size:14px;color:#ffb08a}
+.fighint{position:absolute;right:12px;top:9px;font-size:12px;color:#9fc3b0}
+.how a{color:#ffb08a}
 .hurt summary::after{border-color:#ffd166}
 .how .ease{background:rgba(255,255,255,.08);border-radius:10px;padding:10px 12px;color:#fff;margin:10px 0}
 .pr{display:flex;gap:10px;align-items:flex-start;margin:10px 0}
@@ -101,6 +113,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
     <div class="big target" id="nTarget"></div>
     <ul class="lines" id="nLines"></ul>
     <p class="cue" id="nCue"></p>
+    <div class="figbox" id="nFigWrap"><div class="fig" id="nFig" role="img" aria-label=""></div><span class="figlbl" id="nFigLbl"></span><span class="fighint" id="nFigHint">Tap to pause</span></div>
     <div class="timer" id="timer">
       <div class="tseg" id="tSeg" aria-live="polite">Time on this move</div>
       <div class="big tclock" id="tClock">0:00</div>
@@ -189,6 +202,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 </section>
 <footer class="foot"><span id="saved">Ridgeline</span></footer>
 
+<script src="figures.js"></script>
 <script>
 {
 /* ===== PROGRAM: edit this block to change the plan ===== */
@@ -205,7 +219,7 @@ const PROGRAM={
   {from:'2027-01-02',to:'2027-01-10',label:'Jan 2–10',nights:'5–6'}
  ],
  moves:[
- {sec:'Warm-up',name:'Warm-up',r:0,t:['5 moves','5 moves','5 moves','5 moves'],
+ {sec:'Warm-up',name:'Warm-up',q:'cat cow stretch leg swings warm up',r:0,t:['5 moves','5 moves','5 moves','5 moves'],
   lines:['Leg swings: 10 forward and back, 10 side to side, each leg','Hip circles: 10 each direction','Arm circles: 10 forward, 10 backward','Cat-cow: 10 slow reps on hands and knees','Glute bridges: 10'],
   why:"Gets blood into your hips, back and shoulders so the first real moves don't feel stiff, and lowers the chance of tweaking a cold joint.",
   how:["Leg swings: hold the wall, swing one leg forward and back, then across your body side to side.","Hip circles: hands on hips, draw big slow circles like a hula hoop.","Arm circles: arms straight out, small circles growing to big ones.","Cat-cow: on hands and knees, round your back up as you breathe out, let it sag as you breathe in.","Glute bridges: on your back, knees bent, lift your hips and lower."],
@@ -230,12 +244,12 @@ const PROGRAM={
   tips:["Picture a glass of water on your lower back. Don't spill it.","Reach long, not high.","Squeeze the glute of the leg that's reaching back."],
   ease:"Reach only the arm, or only the leg, sliding it along the floor."},
  {sec:P1,name:'Side plank',r:30,t:['15 s per side','20 s per side','25 s per side','30 s per side'],s:[15,20,25,30],k:'sides',
-  cue:"Elbow under shoulder, knees bent is fine. Straight line from shoulder to knee.",
+  cue:"Elbow under your shoulder, body in a straight line. Bending your knees makes it easier.",
   why:"Strengthens the sides of your core and hips, which keep you steady on side-hills and when you carry something in one hand.",
-  how:["Lie on your right side, elbow under your shoulder, knees bent (legs straight is harder).","Lift your hips so you're in a straight line from head to knees.","Hold and breathe normally.","The timer gives you 5 seconds to switch, then the left side."],
+  how:["Lie on your right side, elbow under your shoulder, legs straight and stacked. Bend your knees to make it easier.","Lift your hips so you're in a straight line from head to feet (or to your knees).","Hold and breathe normally.","The timer gives you 5 seconds to switch, then the left side."],
   tips:["Push the floor away with your elbow so your shoulder doesn't sink.","Keep your hips forward, not piked back.","Shaking near the end is normal."],
   ease:"Knees bent, hips a little lower, and cut the hold in half. Shoulder hurts: stand and lean sideways into the wall on your forearm instead."},
- {sec:P1,name:'Side-lying leg raise',r:15,t:['10 per side','12 per side','15 per side','15 per side, 2 s hold'],
+ {sec:P1,name:'Side-lying leg raise',q:'side lying leg raise glute medius',r:15,t:['10 per side','12 per side','15 per side','15 per side, 2 s hold'],
   cue:"Hips stacked, toes pointing forward. Lift the top leg, lower it slowly.",
   why:"Works your outer hip, which keeps your knees tracking straight and your pelvis level when you step up or walk rough ground.",
   how:["Lie on your side, bottom knee bent for balance, top leg straight.","Turn your top toes slightly toward the floor.","Lift the top leg 12 to 18 inches, leading with your heel.","Lower slowly. Do all reps, then roll over and do the other side."],
@@ -265,12 +279,6 @@ const PROGRAM={
   how:["Stand in front of the box, feet shoulder-width, toes slightly out.","Push your hips back and bend your knees until your butt touches the box.","Touch it, don't flop down.","Drive through your whole foot to stand tall."],
   tips:["Knees follow your toes; don't let them cave in.","Arms straight out front help your balance.","Too easy: pause 2 seconds on the box, or hold a dumbbell at your chest."],
   ease:"Sit to a higher seat, like a chair, and do fewer reps. Knee hurts: push your hips back more so your shins stay more upright."},
- {sec:P2,name:'Dumbbell Romanian deadlift',r:45,t:['15 lb × 10','20 lb × 10','25 lb × 10','30 lb × 10'],
-  cue:"Soft knees, push your hips back, flat back. The dumbbells slide down your thighs to just below your knees.",
-  why:"Teaches you to lift by hinging at the hips, the safe way to pick up anything heavy, including a person. Builds your hamstrings, glutes and the muscles along your spine that protect your back and knees.",
-  how:["Stand tall, a dumbbell in each hand in front of your thighs, feet hip-width.","Unlock your knees a little and keep that bend.","Push your hips straight back and slide the dumbbells down your thighs, back flat, until you feel a stretch in your hamstrings, about just below your knees.","Squeeze your glutes and drive your hips forward to stand tall."],
-  tips:["It's hips back, not a squat: your knees barely bend more.","Keep the dumbbells touching your legs the whole way.","Stop when your back wants to round."],
-  ease:"Lighter dumbbells and stop at your knees. If your back aches, skip it tonight and do 10 extra glute bridges."},
  {sec:P2,name:'Box step-up',r:45,t:['8 per leg','10 per leg','12 per leg','15 per leg'],
   cue:"Whole foot on the box, drive through the heel. Step down backward slowly. A hand on the wall is fine.",
   why:"Single-leg strength for climbing. It's the closest thing in your space to hiking uphill.",
@@ -289,13 +297,13 @@ const PROGRAM={
   how:["Stand tall next to the wall, a hand on it if you need it.","Lift your right knee to hip height.","Hold it there without leaning back.","The timer gives you 5 seconds to switch, then the left leg."],
   tips:["Stay tall; don't lean back or round forward.","Point your toes slightly up.","Harder: let go of the wall."],
   ease:"Lift the knee lower, or rest that foot on the box while you hold. Front of the hip pinches: lower the knee."},
- {sec:P2,name:'Farmer hold, walking',r:60,t:['25 lb, 60 s','25 lb, 75 s','30 lb, 60 s','30 lb, 90 s'],s:[60,75,60,90],k:'walk',
+ {sec:P2,name:'Farmer hold, walking',q:'farmer carry dumbbells proper form',r:60,t:['25 lb, 60 s','25 lb, 75 s','30 lb, 60 s','30 lb, 90 s'],s:[60,75,60,90],k:'walk',
   cue:"Stand tall, shoulders back, slow steps.",
   why:"Builds grip, traps, shoulders and core for carrying heavy things: packs, meat, firewood, people.",
   how:["Squat down and pick up a dumbbell in each hand with a flat back.","Stand tall, shoulders back and down.","Walk with slow, short steps around your space until the timer ends.","Set them down with a flat back."],
   tips:["Don't let the weights swing.","Grip giving out early is normal and gets better fast.","Breathe; don't hold your breath."],
   ease:"Use lighter dumbbells or walk for half the time. Back aches: stand taller and walk slower."},
- {sec:P2,name:'Wall sit, halfway down',r:45,t:['3 × 15 s','3 × 20 s','3 × 20 s','3 × 25 s'],s:[15,20,20,25],k:'sets',
+ {sec:P2,name:'Wall sit, halfway down',q:'wall sit proper form',r:45,t:['3 × 15 s','3 × 20 s','3 × 20 s','3 × 25 s'],s:[15,20,20,25],k:'sets',
   cue:"Thighs about halfway to parallel. 10 seconds rest between holds.",
   why:"Builds quad endurance for long downhills, and going only halfway keeps it easy on your knees.",
   how:["Back flat against the wall, feet about two feet out and shoulder-width apart.","Slide down until your thighs are about halfway to parallel.","Hold for the timer, then stand and rest 10 seconds.","Do 3 holds."],
@@ -313,7 +321,7 @@ const PROGRAM={
   how:["Lean your back against the wall, feet about a foot out.","Keep your heels down and legs straight.","Lift your toes toward your shins as high as you can.","Lower slowly and repeat."],
   tips:["Feet farther from the wall makes it harder.","Expect a burn on the front of your shins."],
   ease:"Move your feet closer to the wall."},
- {sec:P3,name:'Step-up intervals',r:60,t:['4 × 1 min','5 × 1 min','4 × 2 min','3 × 3 min'],s:[60,60,120,180],n:[4,5,4,3],e:30,k:'int',
+ {sec:P3,name:'Step-up intervals',q:'step ups cardio box',r:60,t:['4 × 1 min','5 × 1 min','4 × 2 min','3 × 3 min'],s:[60,60,120,180],n:[4,5,4,3],e:30,k:'int',
   cue:"Up, up, down, down at a steady pace. March in place during the easy 30 seconds.",
   why:"Builds your heart and lungs for long climbs in elk country and for lasting longer at anything hard. Strength alone runs out of gas.",
   how:["Face the box.","Step up right, up left, down right, down left, in a steady rhythm.","Keep going for the whole work interval.","During the easy 30 seconds, march in place. Don't stop moving."],
@@ -428,13 +436,27 @@ $('totBtn').addEventListener('click',()=>{unlock();day.totOn?pauseTotal():startT
 let T={mode:'idle',g:null,i:0,end:0,left:0,run:false,id:0,lastS:-1,up0:0,upAcc:0};
 function clearT(){clearInterval(T.id);T.run=false}
 const prim=t=>{$('tStart').textContent=t};
+/* ---- exercise pictures (figures.js) ---- */
+let FP=null;
+function showFig(m){
+  if(FP)FP.stop();FP=null;
+  const figs=window.RL_FIGS||{},clips=figs[nm(m)]||figs[Array.isArray(m.name)?m.name[0]:m.name];
+  $('nFigWrap').hidden=!clips||!window.RLFig;
+  if(!clips||!window.RLFig)return;
+  $('nFig').setAttribute('aria-label','Animated figure doing '+nm(m));
+  $('nFigHint').textContent='Tap to pause';
+  FP=RLFig.play($('nFig'),clips,l=>{$('nFigLbl').textContent=l});
+}
+$('nFigWrap').addEventListener('click',()=>{if(!FP)return;const p=FP.toggle();$('nFigHint').textContent=p?'Paused · tap to play':'Tap to pause'});
 function renderCard(){
   const m=M[day.cur],w=wk();
   $('nSec').textContent=m.sec;$('nPos').textContent=(day.cur+1)+' of '+M.length;
   $('nName').textContent=nm(m);$('nTarget').textContent=m.t[w-1];
   $('nLines').innerHTML=(m.lines||[]).map(x=>'<li>'+x+'</li>').join('');
   $('nCue').textContent=m.cue||'';
-  $('nHowBody').innerHTML=(m.why?'<h4>What it does</h4><p>'+m.why+'</p>':'')+(m.how?'<h4>How to do it</h4><ol>'+m.how.map(x=>'<li>'+x+'</li>').join('')+'</ol>':'')+(m.tips?'<h4>Tips</h4><ul>'+m.tips.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'');
+  showFig(m);
+  const q=encodeURIComponent(m.q||(nm(m)+' exercise proper form'));
+  $('nHowBody').innerHTML=(m.why?'<h4>What it does</h4><p>'+m.why+'</p>':'')+(m.how?'<h4>How to do it</h4><ol>'+m.how.map(x=>'<li>'+x+'</li>').join('')+'</ol>':'')+(m.tips?'<h4>Tips</h4><ul>'+m.tips.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'')+'<h4>Watch real people do it</h4><p><a href="https://www.youtube.com/results?search_query='+q+'" target="_blank" rel="noopener">Search YouTube for '+nm(m)+'</a> (needs service)</p>';
   $('nHow').hidden=!m.why;$('nHow').open=false;
   $('nPainBody').innerHTML=(m.ease?'<h4>Try this instead</h4><p class="ease">'+m.ease+'</p>':'')+'<h4>How bad is it?</h4>'+painHTML();
   $('nPain').open=false;

@@ -8,8 +8,14 @@ Kody's nightly workout app, installed on his phone from GitHub Pages. Flame-over
 - Every move also has `why` (what it does), `how` (steps) and `tips`, shown in the "Explain this move" dropdown under the Done button. It starts closed on each move so the timer stays in view. Write them in plain words, tied to climbing, carrying, lifting and the look Kody wants; give every new move all three.
 - Every move also has `ease`: the easier version to switch to when something hurts, shown with the pain rule in the "Something hurts?" dropdown (also closed on each new move). Give every new move one.
 - `PAIN` (just above the moves code) is the pain rule: green / yellow / red / get help now, plus `PAIN_AM`, the next-morning check. One source feeds both the dropdown and the rules box. Kody asked for a better pain rule in Dec 2026; keep it this clear.
-- Sections: Warm-up, Part 1: Floor, Part 2: Standing (includes the dumbbell Romanian deadlift, the hip-hinge lift), Part 3: Cardio (step-up intervals, added Dec 2026 at Kody's request), then the optional Arm finisher.
+- Sections: Warm-up, Part 1: Floor, Part 2: Standing (no deadlifts: Kody isn't comfortable with them, Dec 2026), Part 3: Cardio (step-up intervals, added Dec 2026 at Kody's request), then the optional Arm finisher.
 - Don't suggest stairs or a lower step in tips (Kody asked what that meant, Dec 2026); write tips around the 18-inch box, a wall, a chair and the floor.
+
+## Pictures (Kody asked for them, Dec 2026)
+- Every move shows an animated figure in the card, under the cue: tap to pause. Kody once did a move wrong from words alone, so pictures matter; every new move needs one, and it must be checked by eye before pushing (render each keyframe and the in-between poses).
+- `figures.js` is built by `sh tools/build.sh` from `tools/author.py` (poses) and `tools/engine.js` (drawing and animation). Don't hand-edit figures.js.
+- In author.py each pose is built with `frame()` from joint targets (hip, torso angle, hands, ankles) and 2-link IK; knees bend forward with kb=+1 (the default), elbows back with eb=-1. `pin` is the joint held still during the blend into that keyframe (a planted foot, hand or elbow). Moves with two contact points (push-up, side plank, wall sit) use `path()` to add in-between poses so nothing slides. `v:'f'` is a front view (shoulders and hips get width); `box`, `wall`, `db` (dumbbells) and `ar` (arrows) are props. Figures are looked up by the move's name for that week, then its first name.
+- Real photos aren't used: they'd come from other people's sites. The Explain dropdown links to a YouTube search ("Watch real people do it", needs service); `q` on a move overrides the search words.
 
 ## Timers (Kody asked for all three, Dec 2026)
 - Workout total: starts on the first Start or Done, Pause total / Resume total button in the card, shown in the header too; Finish tonight pauses it.
