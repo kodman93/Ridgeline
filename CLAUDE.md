@@ -4,7 +4,9 @@ Kody's nightly workout app, installed on his phone from GitHub Pages. Flame-over
 
 ## Programs
 - Everything Kody sees comes from the `PROGRAM` block at the top of the script in `index.html`: `name`, `note`, `optional` (the section shown as optional), `weeks` (from/to dates, label, nights target) and `moves`.
-- Each move: `sec` (section heading), `name` (string, or one per week), `t` (target text per week), `r` (rest in seconds after the move; 0 = straight to the next), optional `lines` (shown as a list, used by the warm-up), `cue`, and for timed moves `s` (seconds per week) plus `k`: `hold`, `walk`, `sides` (right, 5 s switch, left), `legs` (same for knees) or `sets` (3 holds with 10 s rests).
+- Each move: `sec` (section heading), `name` (string, or one per week), `t` (target text per week), `r` (rest in seconds after the move; 0 = straight to the next), optional `lines` (shown as a list, used by the warm-up), `cue`, and for timed moves `s` (seconds per week) plus `k`: `hold`, `walk`, `sides` (right, 5 s switch, left), `legs` (same for knees), `sets` (3 holds with 10 s rests) or `int` (intervals: `n` rounds per week of `s` seconds work with `e` seconds easy marching between).
+- Every move also has `why` (what it does), `how` (steps) and `tips`, shown in the "Explain this move" dropdown under the Done button. It starts closed on each move so the timer stays in view. Write them in plain words, tied to climbing, carrying, lifting and the look Kody wants; give every new move all three.
+- Sections: Warm-up, Part 1: Floor, Part 2: Standing, Part 3: Cardio (step-up intervals, added Dec 2026 at Kody's request), then the optional Arm finisher.
 
 ## Timers (Kody asked for all three, Dec 2026)
 - Workout total: starts on the first Start or Done, Pause total / Resume total button in the card, shown in the header too; Finish tonight pauses it.
