@@ -31,7 +31,7 @@ Kody's nightly workout app, installed on his phone from GitHub Pages. Flame-over
 - localStorage keys start with `rl-`: `rl-day` (today's checks, current move, move times, workout total), `rl-nights` (dates he tapped Finish tonight), `rl-week` (manual week pick), `rl-max` (max heart rate). Backup / Restore covers every `rl-` key, so keep any new state under `rl-`.
 
 ## Watch
-- Live heart rate from his Fenix 6X through Web Bluetooth (standard heart_rate service). On the watch: heart rate widget, hold MENU, Heart Rate Options, Broadcast Heart Rate. Zones are % of max HR (default 188). The app can't write to Garmin Connect.
+- Live heart rate from his Fenix 6X through Web Bluetooth (standard heart_rate service). On the watch: heart rate widget, hold MENU, Heart Rate Options, Broadcast Heart Rate (or Settings > Sensors > Wrist Heart Rate > Broadcast Heart Rate); it sends over ANT+ and Bluetooth at once since Fenix 6 software 10.10. Broadcast During Activity may not send over Bluetooth, so the app tells him to use Broadcast Heart Rate. Kody once thought broadcast meant the speaker (Dec 2026); it doesn't. Zones are % of max HR (default 188). The app can't write to Garmin Connect.
 
 ## How to update
 - After any change, bump `CACHE` in `sw.js` (ridgeline-v2, v3...). The app opens from its saved copy first and fetches updates in the background, so a change shows on the second open with service.
