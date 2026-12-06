@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ridgeline</title>
+<meta name="theme-color" content="#1b4634">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/* VOICE: a plain, fast gym tool for 8 pm after the kids are down.
+   IDEA: an interval clock bolted to a trail sign: big condensed digits, nothing extra.
+   PICTURE: the live "now" card with tonight's move, its number and the countdown.
+   COLOUR and TYPE: snow ground, spruce card, blaze-orange accent; Barlow Condensed + Barlow (bundled).
+   LAYOUT: one column on a phone; now card beside the list above 900px. */
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:500;font-display:swap;src:url(fonts/barlow-condensed-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#eef2ee,#0c1813);--card:light-dark(#ffffff,#13241d);--ink:light-dark(#10231b,#e6eee8);--mute:light-dark(#566a60,#93a89c);--line:light-dark(#d3ddd6,#23372e);--blaze:#ff5c1a;--slab:light-dark(#1b4634,#163829);--done:light-dark(#2e7d4f,#5fbf86)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;line-height:1.05;margin:0;font-weight:600}
+button{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 16px;cursor:pointer}
+input{font:inherit;font-size:16px;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px;width:6em}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--blaze);outline-offset:2px}
+.go{background:var(--blaze);border-color:var(--blaze);color:#fff;font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:20px max(5vw,16px) 10px;max-width:1240px;margin:0 auto}
+.top h1{font-size:clamp(32px,7vw,46px)}
+.sub{margin:4px 0 0;color:var(--mute);font-size:15px}
+.sess{text-align:right;color:var(--mute);font-size:13px}
+.sess b{display:block;font:600 30px/1 "Barlow Condensed",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.weeks{display:flex;flex-wrap:wrap;gap:8px;padding:6px max(5vw,16px) 14px;max-width:1240px;margin:0 auto}
+.weeks button{padding:0 12px;font-size:15px}
+.weeks button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.weeks .nights{flex-basis:100%;margin:2px 0 0;color:var(--mute);font-size:14px}
+</style>
+<header class="top">
+  <div><h1>Ridgeline</h1><p class="sub" id="dateline"></p></div>
+  <div class="sess">Session<b id="sess">0:00</b></div>
+</header>
+<nav class="weeks" id="weeks" aria-label="Program week"></nav>
+
+<style>
+.grid{display:grid;gap:20px;max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 48px}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}.now{position:sticky;top:12px}}
+.slab{background:var(--slab);color:#f2f7f3;border-radius:18px;padding:20px 20px 18px;box-shadow:0 10px 30px -18px rgba(0,0,0,.6)}
+.nhead{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:#b9d2c4}
+.slab h2{font-size:clamp(30px,7vw,42px);margin:6px 0 2px}
+.target{font-size:clamp(44px,12vw,68px);color:var(--blaze)}
+.cue{margin:10px 0 0;color:#d6e6dc;max-width:60ch}
+.lines{margin:10px 0 0;padding-left:20px;color:#d6e6dc}
+.timer{margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.16)}
+.tseg{font-size:15px;color:#b9d2c4;font-weight:600}
+.tclock{font-size:clamp(84px,26vw,150px);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.timer.rest .tclock{color:#9fc3b0}
+.bar{height:8px;border-radius:4px;background:rgba(255,255,255,.16);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--blaze)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.btns button{flex:1 1 120px}
+.slab button:not(.go){background:transparent;border-color:rgba(255,255,255,.35);color:#f2f7f3}
+.hrpill{display:inline-flex;gap:6px;align-items:baseline;margin-top:12px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.1);font-size:15px}
+.hrpill b{font:600 22px/1 "Barlow Condensed",sans-serif}
+</style>
+<main class="grid">
+<section class="now" aria-label="Current movement">
+  <div class="slab">
+    <div class="nhead"><span id="nSec">Warm-up</span><span id="nPos"></span></div>
+    <h2 id="nName">Warm-up</h2>
+    <div class="big target" id="nTarget"></div>
+    <ul class="lines" id="nLines"></ul>
+    <p class="cue" id="nCue"></p>
+    <div class="timer" id="timer" hidden>
+      <div class="tseg" id="tSeg" aria-live="polite">Hold</div>
+      <div class="big tclock" id="tClock">0:00</div>
+      <div class="bar"><i id="tBar"></i></div>
+      <div class="btns"><button class="go" id="tStart">Start timer</button><button id="tReset">Reset</button></div>
+    </div>
+    <div class="hrpill" id="hrPill" hidden><span>HR</span><b id="hrPillVal">--</b><span id="hrPillZone"></span></div>
+    <div class="btns"><button id="bPrev">Back</button><button class="go" id="bDone">Done, next</button></div>
+  </div>
+</section>
+
+<style>
+.list h3{font-size:22px;margin:18px 0 6px}
+.list h3:first-child{margin-top:0}
+.list h3 small{font:400 14px Barlow,sans-serif;color:var(--mute)}
+.list ul{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.list li{display:flex;align-items:center;gap:4px;padding-left:8px;border-top:1px solid var(--line)}
+.list li:first-child{border-top:0}
+.chk{width:44px;flex:none;padding:0;border-radius:50%;display:grid;place-items:center;border:0;background:none}
+.chk::before{content:"";width:22px;height:22px;border-radius:50%;border:2px solid var(--mute)}
+.chk[aria-pressed=true]::before{background:var(--done);border-color:var(--done);box-shadow:inset 0 0 0 4px var(--card)}
+.row{flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;text-align:left;border:0;border-radius:0;background:none;padding:10px 14px 10px 4px;align-items:center}
+.row .tg{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+li.cur{background:color-mix(in srgb,var(--blaze) 12%,transparent)}
+li.isdone .nm{color:var(--mute);text-decoration:line-through}
+@media(max-width:380px){.row{grid-template-columns:1fr}.row .tg{white-space:normal}}
+</style>
+<section class="list" id="list" aria-label="Tonight's movements"></section>
+</main>
+
+<style>
+.more{display:grid;gap:20px;max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 24px}
+@media(min-width:900px){.more{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.box h3{font-size:24px;margin-bottom:8px}
+.hrbig{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.hrbig b{font:600 60px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.zone{font-weight:600;padding:2px 10px;border-radius:999px;color:#fff;font-size:14px}
+.msg{color:var(--mute);margin:10px 0 0}
+.box label{display:flex;align-items:center;gap:10px;margin-top:12px;color:var(--mute)}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.box ol,.box ul{padding-left:20px;margin:6px 0}
+.box table{border-collapse:collapse;width:100%;margin-top:8px}
+.box td{padding:6px 0;border-top:1px solid var(--line)}
+.box td:last-child{text-align:right}
+#fin{width:100%;margin-top:6px}
+.foot{max-width:1240px;margin:0 auto;padding:8px max(5vw,16px) 40px;color:var(--mute);font-size:13px}
+</style>
+<section class="more">
+  <div class="box">
+    <h3>Fenix 6X heart rate</h3>
+    <div class="hrbig"><b id="hrVal">--</b><span>bpm</span><span class="zone" id="hrZone" hidden></span></div>
+    <div class="btns"><button class="go" id="hrBtn">Connect watch</button></div>
+    <p class="msg" id="hrMsg">Live heart rate from your watch while you work out.</p>
+    <label>Max heart rate <input id="maxhr" type="number" inputmode="numeric" min="150" max="220" value="188"> bpm</label>
+    <details><summary>Set up the watch</summary>
+      <ol>
+        <li>On the Fenix, from the heart rate widget, hold MENU, choose Heart Rate Options, then Broadcast Heart Rate, and press Start.</li>
+        <li>Tap Connect watch and pick your fenix from the list. Allow Nearby devices if Chrome asks.</li>
+      </ol>
+      <p class="msg">Ridgeline shows live heart rate only; it can't save workouts to Garmin Connect. Broadcasting uses extra watch battery.</p>
+    </details>
+  </div>
+  <div class="box">
+    <h3>Finish and rules</h3>
+    <p class="msg" id="nightsLine" style="margin-top:0"></p>
+    <button class="go" id="fin">Finish tonight</button>
+    <p class="msg" id="finMsg"></p>
+    <details><summary>Pain rule</summary>
+      <ul>
+        <li>Up to 3 out of 10 is fine if it stays steady and is back to normal by morning.</li>
+        <li>4 or more, getting sharper, or worse next morning: drop that move to last week's numbers or skip it tonight.</li>
+        <li>See a doctor or physical therapist for pain down a leg, numbness, tingling, weakness, a swollen or giving-out joint, or no improvement after 2–3 weeks.</li>
+      </ul>
+    </details>
+    <details><summary>Nights per week</summary>
+      <table><tbody id="nightsTable"></tbody></table>
+      <p class="msg" id="progNote"></p>
+    </details>
+    <details><summary>Backup</summary>
+      <p class="msg" style="margin-top:0">Your checkmarks and logged nights live on this phone. Save a backup before clearing Chrome data.</p>
+      <div class="btns"><button id="bkSave">Save backup file</button><button id="bkLoad">Restore from file</button></div>
+      <input type="file" id="bkFile" accept=".json,application/json" hidden>
+      <p class="msg" id="bkMsg"></p>
+    </details>
+  </div>
+</section>
+<footer class="foot"><span id="saved">Ridgeline</span></footer>
+
+<script>
+{
+/* ===== PROGRAM: edit this block to change the plan ===== */
+const P1='Part 1: Floor',P2='Part 2: Standing',AR='Arm finisher';
+const PROGRAM={
+ name:'Winter break rebuild',
+ optional:AR,
+ note:'Never two nights off in a row, except Christmas Eve and Christmas Day. Short on time: do Part 1 only.',
+ weeks:[
+  {from:'2026-12-12',to:'2026-12-18',label:'Dec 12–18',nights:'4'},
+  {from:'2026-12-19',to:'2026-12-25',label:'Dec 19–25',nights:'5'},
+  {from:'2026-12-26',to:'2027-01-01',label:'Dec 26–Jan 1',nights:'5–6'},
+  {from:'2027-01-02',to:'2027-01-10',label:'Jan 2–10',nights:'5–6'}
+ ],
+ moves:[
+ {sec:'Warm-up',name:'Warm-up',t:['5 moves','5 moves','5 moves','5 moves'],lines:['Leg swings: 10 forward and back, 10 side to side, each leg','Hip circles: 10 each direction','Arm circles: 10 forward, 10 backward','Cat-cow: 10 slow reps on hands and knees','Glute bridges: 10']},
+ {sec:P1,name:['Glute bridge','Glute bridge','Long-lever glute bridge','Long-lever glute bridge'],t:['15','20','15','20'],cue:"Squeeze your glutes at the top, ribs down. Long-lever means feet farther from your butt, not farther apart."},
+ {sec:P1,name:'Dead bug',t:['8 per side','10 per side','12 per side','15 per side'],cue:"Lower back stays pressed to the floor. If your arm and leg won't move together, move the arm first, then the leg."},
+ {sec:P1,name:'Bird dog',t:['8 per side','10 per side','12 per side','15 per side'],cue:"Reach long with the opposite arm and leg. Hips stay level, no twisting."},
+ {sec:P1,name:'Side plank',t:['15 s per side','20 s per side','25 s per side','30 s per side'],s:[15,20,25,30],k:'sides',cue:"Elbow under shoulder, knees bent is fine. Straight line from shoulder to knee."},
+ {sec:P1,name:'Side-lying leg raise',t:['10 per side','12 per side','15 per side','15 per side, 2 s hold'],cue:"Hips stacked, toes pointing forward. Lift the top leg, lower it slowly."},
+ {sec:P1,name:'Push-up',t:['10 total','10 total','12 total','12 total'],cue:"Full push-ups first, then finish on your knees. Elbows about 45° from your body."},
+ {sec:P1,name:'Dumbbell floor press',t:['20 lb × 10','25 lb × 10','25 lb × 12','30 lb × 10'],cue:"Knee-kick the dumbbells into place. Stop just before your elbows touch the floor."},
+ {sec:P1,name:'Front plank',t:['20 s','25 s','30 s','35 s'],s:[20,25,30,35],k:'hold',cue:"Squeeze your glutes and keep your hips from sagging."},
+ {sec:P2,name:'Box squat',t:['10','12','15','20'],cue:"Feet shoulder-width. Sit back until you touch the 18-inch box, then stand."},
+ {sec:P2,name:'Box step-up',t:['8 per leg','10 per leg','12 per leg','15 per leg'],cue:"Whole foot on the box, drive through the heel. Step down backward slowly. A hand on the wall is fine."},
+ {sec:P2,name:'One-arm dumbbell row',t:['25 lb × 10 per side','25 lb × 12 per side','30 lb × 10 per side','30 lb × 12 per side'],cue:"Hand on the box, flat back. Pull your elbow toward your hip."},
+ {sec:P2,name:'Standing hip flexor hold',t:['15 s per side','20 s per side','25 s per side','30 s per side'],s:[15,20,25,30],k:'legs',cue:"Knee up to hip height, stand tall. A hand on the wall is fine."},
+ {sec:P2,name:'Farmer hold, walking',t:['25 lb, 60 s','25 lb, 75 s','30 lb, 60 s','30 lb, 90 s'],s:[60,75,60,90],k:'walk',cue:"Stand tall, shoulders back, slow steps."},
+ {sec:P2,name:'Wall sit, halfway down',t:['3 × 15 s','3 × 20 s','3 × 20 s','3 × 25 s'],s:[15,20,20,25],k:'sets',cue:"Thighs about halfway to parallel. 10 seconds rest between holds."},
+ {sec:P2,name:'Standing calf raise',t:['15','20','25','30'],cue:"All the way up onto the balls of your feet, then lower slowly."},
+ {sec:P2,name:'Tibialis raise',t:['15','20','25','30'],cue:"Back on the wall, feet a little forward, heels down. Lift your toes toward your shins."},
+ {sec:AR,name:'Dumbbell curl',t:['15 lb × 10','15 lb × 10','20 lb × 10','20 lb × 10'],cue:"Palms up, elbows at your sides, no swinging."},
+ {sec:AR,name:'Hammer curl',t:['15 lb × 10','15 lb × 10','20 lb × 10','20 lb × 10'],cue:"Palms facing each other, lower slowly."},
+ {sec:AR,name:'Tricep kickback',t:['10 lb × 10 per arm','10 lb × 10 per arm','15 lb × 10 per arm','15 lb × 10 per arm'],cue:"Hinge forward, upper arm still. Straighten the elbow and squeeze."},
+ {sec:AR,name:'Lateral raise',t:['10 lb × 10','10 lb × 10','10 lb × 12','10 lb × 12'],cue:"Raise out to shoulder height with a slight bend in the elbows."}
+ ]
+};
+/* ===== end PROGRAM ===== */
+
+const M=PROGRAM.moves,WK=PROGRAM.weeks,NW=WK.length;
+const $=id=>document.getElementById(id);
+const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const TODAY=ds(new Date());
+const ls={get(k,d){try{const v=localStorage.getItem('rl-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('rl-'+k,JSON.stringify(v))}catch(e){}}};
+const autoWeek=()=>{for(let i=NW-1;i>=0;i--)if(TODAY>=WK[i].from)return i+1;return 1};
+let manual=ls.get('week',null);if(manual&&(manual<1||manual>NW))manual=null;
+let day=ls.get('day',null);
+if(!day||day.d!==TODAY)day={d:TODAY,done:[],cur:0,start:0};
+const save=()=>ls.set('day',day);
+const wk=()=>manual||autoWeek();
+const nm=m=>Array.isArray(m.name)?m.name[wk()-1]:m.name;
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const pretty=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})};
+
+function dateline(){
+  let t=PROGRAM.name+' · Week '+wk()+' of '+NW;
+  if(TODAY<WK[0].from)t=PROGRAM.name+' · starts '+pretty(WK[0].from)+' · previewing Week 1';
+  else if(TODAY>WK[NW-1].to)t=PROGRAM.name+' finished · repeating Week '+NW;
+  $('dateline').textContent=t;
+}
+function segs(m){
+  if(!m.s)return null;const s=m.s[wk()-1];
+  if(m.k==='hold')return[{l:'Hold',s}];
+  if(m.k==='walk')return[{l:'Walk',s}];
+  if(m.k==='sides')return[{l:'Right side',s},{l:'Switch sides',s:5,r:1},{l:'Left side',s}];
+  if(m.k==='legs')return[{l:'Right knee up',s},{l:'Switch legs',s:5,r:1},{l:'Left knee up',s}];
+  const a=[];for(let i=1;i<=3;i++){a.push({l:'Hold '+i+' of 3',s});if(i<3)a.push({l:'Rest',s:10,r:1})}return a;
+}
+
+function renderWeeks(){
+  const w=wk();
+  $('weeks').innerHTML=WK.map((x,i)=>`<button type="button" data-w="${i+1}" aria-pressed="${w===i+1}">Week ${i+1} · ${x.label}</button>`).join('')
+   +(manual?`<button type="button" data-w="0">Back to this week</button>`:'')+`<p class="nights" id="nightsTop"></p>`;
+  $('nightsTable').innerHTML=WK.map((x,i)=>`<tr><td>Week ${i+1} · ${x.label}</td><td>${x.nights} nights</td></tr>`).join('');
+  $('progNote').textContent=PROGRAM.note||'';
+  dateline();renderNights();
+}
+function renderNights(){
+  const n=ls.get('nights',[]),i=wk()-1,c=n.filter(d=>d>=WK[i].from&&d<=WK[i].to).length;
+  const t='Week '+(i+1)+': '+c+' of '+WK[i].nights+' nights done';
+  $('nightsTop').textContent=t;$('nightsLine').textContent=t+(n.includes(TODAY)?' · tonight is logged':'');
+}
+function renderList(){
+  let h='',last='';
+  M.forEach((m,i)=>{
+    if(m.sec!==last){if(last)h+='</ul>';h+=`<h3>${m.sec}${m.sec===PROGRAM.optional?' <small>optional, 2–3 nights a week</small>':''}</h3><ul>`;last=m.sec}
+    const d=day.done.includes(i);
+    h+=`<li class="${i===day.cur?'cur':''}${d?' isdone':''}"><button type="button" class="chk" data-c="${i}" aria-pressed="${d}" aria-label="Mark ${nm(m)} done"></button><button type="button" class="row" data-i="${i}"><span class="nm">${nm(m)}</span><span class="tg">${m.t[wk()-1]}</span></button></li>`;
+  });
+  $('list').innerHTML=h+'</ul>';
+}
+
+let T={g:null,i:0,end:0,left:0,run:false,id:0,lastS:-1};
+function renderNow(){
+  stopT();
+  const m=M[day.cur],w=wk();
+  $('nSec').textContent=m.sec;$('nPos').textContent=(day.cur+1)+' of '+M.length;
+  $('nName').textContent=nm(m);$('nTarget').textContent=m.t[w-1];
+  $('nLines').innerHTML=(m.lines||[]).map(x=>'<li>'+x+'</li>').join('');
+  $('nCue').textContent=m.cue||'';
+  T.g=segs(m);$('timer').hidden=!T.g;
+  if(T.g)resetT();
+  $('bDone').textContent=day.cur===M.length-1?'Done':'Done, next';
+}
+function paintT(ms){
+  const sg=T.g[T.i],sec=Math.max(0,Math.ceil(ms/1000));
+  $('tSeg').textContent=sg.l;$('tClock').textContent=fmt(sec);
+  $('timer').classList.toggle('rest',!!sg.r);
+  $('tBar').style.width=(100*(1-ms/(sg.s*1000)))+'%';
+}
+function resetT(){stopT();T.i=0;T.left=T.g[0].s*1000;T.lastS=-1;paintT(T.left);$('tStart').textContent='Start timer'}
+function stopT(){clearInterval(T.id);T.run=false}
+function tick(){
+  let ms=T.end-Date.now();
+  const s=Math.ceil(ms/1000);
+  if(s!==T.lastS&&s<=3&&s>0)beep(660,.09);T.lastS=s;
+  if(ms<=0){
+    beep(990,.35);buzz();T.i++;
+    if(T.i<T.g.length){T.left=T.g[T.i].s*1000;T.end=Date.now()+T.left;ms=T.left;T.lastS=-1}
+    else{stopT();T.i=T.g.length-1;paintT(0);$('tSeg').textContent='Complete';$('tStart').textContent='Start again';markDone(day.cur,true);T.left=0;return}
+  }
+  paintT(ms);
+}
+$('tStart').addEventListener('click',()=>{
+  unlock();startSess();
+  if(T.run){T.left=T.end-Date.now();stopT();$('tStart').textContent='Resume';return}
+  if(T.left<=0)resetT();
+  T.end=Date.now()+T.left;T.run=true;$('tStart').textContent='Pause';T.id=setInterval(tick,200);wake();
+});
+$('tReset').addEventListener('click',resetT);
+
+let ac=null,wl=null;
+function unlock(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+function beep(f,d){if(!ac)return;try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.05)}catch(e){}}
+function buzz(){try{navigator.vibrate&&navigator.vibrate(250)}catch(e){}}
+async function wake(){try{if(!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
+
+function startSess(){if(!day.start){day.start=Date.now();save()}}
+setInterval(()=>{if(day.start)$('sess').textContent=fmt(Math.floor((Date.now()-day.start)/1000))},1000);
+
+function markDone(i,on){const has=day.done.includes(i);if(on&&!has)day.done.push(i);if(!on&&has)day.done=day.done.filter(x=>x!==i);save();renderList()}
+$('bDone').addEventListener('click',()=>{unlock();startSess();markDone(day.cur,true);if(day.cur<M.length-1){day.cur++;save();renderList();renderNow()}else{$('fin').scrollIntoView({behavior:'smooth',block:'center'})}});
+$('bPrev').addEventListener('click',()=>{if(day.cur>0){day.cur--;save();renderList();renderNow()}});
+$('list').addEventListener('click',e=>{
+  const c=e.target.closest('[data-c]');if(c){const i=+c.dataset.c;markDone(i,!day.done.includes(i));return}
+  const r=e.target.closest('[data-i]');if(r){day.cur=+r.dataset.i;save();renderList();renderNow();if(innerWidth<900)document.querySelector('.now').scrollIntoView({behavior:'smooth'})}
+});
+$('weeks').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=+b.dataset.w;manual=w&&w!==autoWeek()?w:null;ls.set('week',manual);renderWeeks();renderList();renderNow()});
+$('fin').addEventListener('click',()=>{
+  const n=ls.get('nights',[]);if(!n.includes(TODAY)){n.push(TODAY);ls.set('nights',n)}
+  const p=day.done.filter(i=>M[i].sec!==PROGRAM.optional).length,tot=M.filter(m=>m.sec!==PROGRAM.optional).length;
+  $('finMsg').textContent='Logged tonight: '+p+' of '+tot+' plan moves'+(day.start?', '+fmt(Math.floor((Date.now()-day.start)/1000))+' total':'')+'.';
+  renderNights();
+});
+
+$('bkSave').addEventListener('click',()=>{
+  try{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('rl-'))o[k]=localStorage.getItem(k)}
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}));a.download='ridgeline-backup-'+TODAY+'.json';document.body.appendChild(a);a.click();a.remove();
+    $('bkMsg').textContent='Backup saved to your Downloads.'}catch(e){$('bkMsg').textContent="Couldn't save a backup on this phone."}
+});
+$('bkLoad').addEventListener('click',()=>$('bkFile').click());
+$('bkFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const o=JSON.parse(await f.text());let n=0;for(const k in o)if(k.startsWith('rl-')&&typeof o[k]==='string'){localStorage.setItem(k,o[k]);n++}
+    $('bkMsg').textContent='Restored '+n+' items. Reloading…';setTimeout(()=>location.reload(),600)}catch(err){$('bkMsg').textContent="That file isn't a Ridgeline backup."}
+});
+
+const ZN=['Below zone 1','Zone 1 · warm-up','Zone 2 · easy','Zone 3 · aerobic','Zone 4 · threshold','Zone 5 · max'];
+const ZC=['#7d8c85','#8a9a92','#2f80ed','#27ae60','#f2994a','#eb5757'];
+const mx=$('maxhr');mx.value=ls.get('max',188);
+mx.addEventListener('change',()=>{const v=+mx.value;if(v>=150&&v<=220)ls.set('max',v)});
+function setHR(b){
+  const p=b/(+mx.value||188),z=p<.5?0:p<.6?1:p<.7?2:p<.8?3:p<.9?4:5;
+  $('hrVal').textContent=b;$('hrPillVal').textContent=b;
+  const zn=$('hrZone');zn.hidden=false;zn.textContent=ZN[z];zn.style.background=ZC[z];
+  $('hrPillZone').textContent=ZN[z];$('hrPill').hidden=false;
+}
+const msg=t=>{$('hrMsg').textContent=t};
+$('hrBtn').addEventListener('click',async()=>{
+  if(!navigator.bluetooth){msg("This browser can't use Bluetooth. Open Ridgeline from Chrome on your Android phone.");return}
+  try{
+    const dev=await navigator.bluetooth.requestDevice({filters:[{services:['heart_rate']}]});
+    msg('Connecting to '+(dev.name||'watch')+'…');
+    dev.addEventListener('gattserverdisconnected',()=>{msg('Watch disconnected. Tap Connect watch to reconnect.');$('hrBtn').textContent='Connect watch'});
+    const srv=await dev.gatt.connect(),svc=await srv.getPrimaryService('heart_rate'),ch=await svc.getCharacteristic('heart_rate_measurement');
+    ch.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value,f=v.getUint8(0);setHR(f&1?v.getUint16(1,true):v.getUint8(1))});
+    await ch.startNotifications();
+    msg('Connected to '+(dev.name||'watch')+'.');$('hrBtn').textContent='Reconnect';
+  }catch(e){
+    if(e.name==='NotFoundError')msg('No watch picked. Turn on Broadcast Heart Rate on the Fenix, then try again.');
+    else if(e.name==='SecurityError'||e.name==='NotAllowedError')msg('Bluetooth was blocked. Check that Chrome is allowed Nearby devices in your phone settings, then try again.');
+    else msg("Couldn't connect: "+e.message);
+  }
+});
+
+const first=M.findIndex((m,i)=>!day.done.includes(i));
+if(day.cur==null||day.cur>=M.length||day.done.includes(day.cur))day.cur=first<0?0:first;
+renderWeeks();renderList();renderNow();
+if(day.start)$('sess').textContent=fmt(Math.floor((Date.now()-day.start)/1000));
+
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+  navigator.serviceWorker.ready.then(()=>{$('saved').textContent='Ridgeline · saved on this phone, works offline'}).catch(()=>{});
+}
+}
+</script>
+</body>
+</html>
