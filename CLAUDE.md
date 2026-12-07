@@ -28,7 +28,13 @@ Kody's nightly workout app, installed on his phone from GitHub Pages. Flame-over
 - Keep the pain rule box, and keep dead bugs, bird dogs and the hip flexor hold in every program unless Kody says otherwise. This repo is public: keep health details out of it.
 
 ## Saved state
-- localStorage keys start with `rl-`: `rl-day` (today's checks, current move, move times, workout total), `rl-nights` (dates he tapped Finish tonight), `rl-week` (manual week pick), `rl-max` (max heart rate). Backup / Restore covers every `rl-` key, so keep any new state under `rl-`.
+- localStorage keys start with `rl-`: `rl-day` (today's checks, current move, move times, workout total, `hr` stats, `feel`/`pain`/`note`), `rl-nights` (dates he tapped Finish tonight), `rl-week` (manual week pick), `rl-max` (max heart rate), `rl-log` (nightly log, by date), `rl-hrauto` and `rl-watch` (watch connecting). Backup / Restore covers every `rl-` key, so keep any new state under `rl-`.
+
+## Nightly log (Kody asked for it, Dec 2026, so Claude can review progress and adjust)
+- Every `save()` also writes today's entry into `rl-log[date]`: week, program name, max HR setting, total seconds, finished flag, feel (easy/right/hard), pain (none/green/yellow/red), note, and per move `[name, target, done, seconds, HR avg, HR max, optional]` (names and targets are copied in so old nights still read right after the program changes).
+- Heart rate is recorded only while the workout total runs: zone seconds, overall avg/max, per-move avg/max (rest beats excluded), and a sample every 10 s of workout time (`s`, 0 = no reading) with markers `k` = [sample index, move index, or -1-next move for rest].
+- The Finish box has the check-in chips (Tonight felt, Pain tonight) and a Note for Claude. More → Nightly log lists nights with a heart-rate chart (tap to read, rest shaded) and a move table; "Copy log for Claude" copies a plain-text summary of every night for Kody to paste into chat (Share… appears where the phone supports it). When he pastes it, review it against the plan and the pain rule.
+- If the date changes while the app sat open, it reloads on return (unless a workout total is running and it was hidden under 2 hours).
 
 ## Watch
 - Live heart rate from his Fenix 6X through Web Bluetooth (standard heart_rate service). On the watch: heart rate widget, hold MENU, Heart Rate Options, Broadcast Heart Rate (or Settings > Sensors > Wrist Heart Rate > Broadcast Heart Rate); it sends over ANT+ and Bluetooth at once since Fenix 6 software 10.10. Broadcast During Activity may not send over Bluetooth, so the app tells him to use Broadcast Heart Rate. Kody once thought broadcast meant the speaker (Dec 2026); it doesn't. Zones are % of max HR (default 188). The app can't write to Garmin Connect.

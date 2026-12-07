@@ -165,6 +165,27 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 .box table{border-collapse:collapse;width:100%;margin-top:8px}
 .box td{padding:6px 0;border-top:1px solid var(--line)}
 .box td:last-child{text-align:right}
+.ask{margin-top:14px}.ask>span{display:block;color:var(--mute);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chips button{flex:1 1 auto;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.chips button i{width:12px;height:12px;border-radius:50%;flex:none}
+.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
+.box label.note{flex-direction:column;align-items:stretch;gap:6px;font-size:14px}
+.box label.note input{width:100%}
+.lg{border-top:1px solid var(--line);margin-top:0;padding:10px 0}
+.lg summary{cursor:pointer;list-style:none;display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-weight:400}
+.lg summary::-webkit-details-marker{display:none}
+.lg summary b::after{content:" ▾";color:var(--mute);font-weight:400}
+.lg[open] summary b::after{content:" ▴"}
+.lg summary span{color:var(--mute);font-size:14px}
+.lgc{width:100%;height:auto;display:block;margin-top:10px;touch-action:pan-y}
+.lgc text{fill:var(--mute);font:11px Barlow,system-ui,sans-serif}
+.lgc .gl{stroke:var(--line);stroke-width:1}
+.lgc .rs{fill:var(--line);opacity:.55}
+.lgc .ln{fill:none;stroke:var(--blaze);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.lgc .cur{stroke:var(--ink);stroke-width:1}
+.lgb table td{font-size:14px;vertical-align:top}
+.lgb .sk{color:var(--mute)}
 #fin{width:100%;margin-top:6px}
 .foot{max-width:1240px;margin:0 auto;padding:8px max(5vw,16px) 40px;color:var(--mute);font-size:13px}
 </style>
@@ -189,7 +210,10 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
   <div class="box">
     <h3>Finish and rules</h3>
     <p class="msg" id="nightsLine" style="margin-top:0"></p>
-    <button class="go" id="fin">Finish tonight</button>
+    <div class="ask"><span>Tonight felt</span><div class="chips" id="feelChips"><button type="button" data-v="easy" aria-pressed="false">Easy</button><button type="button" data-v="right" aria-pressed="false">Just right</button><button type="button" data-v="hard" aria-pressed="false">Too hard</button></div></div>
+    <div class="ask"><span>Pain tonight (see the pain rule below)</span><div class="chips" id="painChips"><button type="button" data-v="none" aria-pressed="false">None</button><button type="button" data-v="green" aria-pressed="false"><i style="background:#27ae60"></i>Green</button><button type="button" data-v="yellow" aria-pressed="false"><i style="background:#f2c94c"></i>Yellow</button><button type="button" data-v="red" aria-pressed="false"><i style="background:#eb5757"></i>Red</button></div></div>
+    <label class="note">Note for Claude (optional)<input id="dayNote" type="text" maxlength="300" placeholder="What felt easy, hard or sore"></label>
+    <button class="go" id="fin" style="margin-top:14px">Finish tonight</button>
     <p class="msg" id="finMsg"></p>
     <details open><summary>Pain rule: green, yellow, red</summary><div id="painFull"></div></details>
     <details><summary>Nights per week</summary>
@@ -197,11 +221,20 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
       <p class="msg" id="progNote"></p>
     </details>
     <details><summary>Backup</summary>
-      <p class="msg" style="margin-top:0">Your checkmarks and logged nights live on this phone. Save a backup before clearing Chrome data.</p>
+      <p class="msg" style="margin-top:0">Your checkmarks, logged nights and nightly log live on this phone. Save a backup before clearing Chrome data.</p>
       <div class="btns"><button id="bkSave">Save backup file</button><button id="bkLoad">Restore from file</button></div>
       <input type="file" id="bkFile" accept=".json,application/json" hidden>
       <p class="msg" id="bkMsg"></p>
     </details>
+  </div>
+</section>
+<section class="more" style="padding-top:0">
+  <div class="box" id="logBox">
+    <h3>Nightly log</h3>
+    <p class="msg" style="margin-top:0">Every night you work out is saved here on your phone: moves done, time on each, heart rate from the watch, and how it felt. To review progress with Claude, copy the log and paste it into your chat.</p>
+    <div class="btns"><button class="go" id="logCopy">Copy log for Claude</button><button id="logShare" hidden>Share…</button></div>
+    <p class="msg" id="logMsg"></p>
+    <div id="logList"></div>
   </div>
 </section>
 <footer class="foot"><span id="saved">Ridgeline</span></footer>
@@ -379,7 +412,7 @@ let day=ls.get('day',null);
 if(!day||day.d!==TODAY)day={d:TODAY,done:[],cur:0};
 if(day.start&&day.tot==null){day.totOn=day.start;delete day.start}
 day.times=day.times||{};day.tot=day.tot||0;day.totOn=day.totOn||0;
-const save=()=>ls.set('day',day);
+const save=()=>{ls.set('day',day);try{writeLog()}catch(e){}};
 const wk=()=>manual||autoWeek();
 const nm=m=>Array.isArray(m.name)?m.name[wk()-1]:m.name;
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
@@ -540,8 +573,8 @@ $('fin').addEventListener('click',()=>{
   const n=ls.get('nights',[]);if(!n.includes(TODAY)){n.push(TODAY);ls.set('nights',n)}
   pauseTotal();
   const p=day.done.filter(i=>M[i].sec!==PROGRAM.optional).length,tot=M.filter(m=>m.sec!==PROGRAM.optional).length;
-  $('finMsg').textContent='Logged tonight: '+p+' of '+tot+' plan moves, '+fmt(Math.floor(totMs()/1000))+' total.';
-  renderNights();
+  $('finMsg').textContent='Logged tonight: '+p+' of '+tot+' plan moves, '+fmt(Math.floor(totMs()/1000))+' total. Saved to the nightly log.';
+  save();renderNights();renderLog();
 });
 
 $('bkSave').addEventListener('click',()=>{
@@ -560,8 +593,9 @@ const ZN=['Below zone 1','Zone 1 · warm-up','Zone 2 · easy','Zone 3 · aerobic
 const ZC=['#7d8c85','#8a9a92','#2f80ed','#27ae60','#f2994a','#eb5757'];
 const mx=$('maxhr');mx.value=ls.get('max',188);
 mx.addEventListener('change',()=>{const v=+mx.value;if(v>=150&&v<=220)ls.set('max',v)});
+const hrz=b=>{const p=b/(+mx.value||188);return p<.5?0:p<.6?1:p<.7?2:p<.8?3:p<.9?4:5};
 function setHR(b){
-  const p=b/(+mx.value||188),z=p<.5?0:p<.6?1:p<.7?2:p<.8?3:p<.9?4:5;
+  const z=hrz(b);
   $('hrVal').textContent=b;$('hrPillVal').textContent=b;
   const zn=$('hrZone');zn.hidden=false;zn.textContent=ZN[z];zn.style.background=ZC[z];
   $('hrPillZone').textContent=ZN[z];$('hrPill').hidden=false;
@@ -570,7 +604,7 @@ const msg=t=>{$('hrMsg').textContent=t};
 const HR={dev:null,want:false,tries:0,rt:null,asked:false};
 const hrAuto=$('hrAuto');hrAuto.checked=ls.get('hrauto',true);
 hrAuto.addEventListener('change',()=>ls.set('hrauto',hrAuto.checked));
-function onBeat(e){const v=e.target.value,f=v.getUint8(0);setHR(f&1?v.getUint16(1,true):v.getUint8(1))}
+function onBeat(e){const v=e.target.value,f=v.getUint8(0),b=f&1?v.getUint16(1,true):v.getUint8(1);setHR(b);recHR(b)}
 async function hookUp(dev){
   if(HR.dev!==dev){HR.dev=dev;dev.addEventListener('gattserverdisconnected',onDrop)}
   HR.want=true;
@@ -620,10 +654,137 @@ function autoWatch(){if(HR.asked||HR.want||!hrAuto.checked||!navigator.bluetooth
   }catch(e){}
 })();
 
+
+/* ---- nightly log: moves, times, heart rate, feel and pain, kept per date in rl-log ---- */
+const SI=10; /* seconds of workout time per heart-rate sample */
+let lastBeat=0,win={s:0,n:0};
+function recHR(b){
+  if(!day.totOn||!(b>30))return; /* only while the workout total runs */
+  const h=day.hr||(day.hr={s:[],k:[],z:[0,0,0,0,0,0],sum:0,n:0,x:0,mv:{}});
+  const now=Date.now(),dt=lastBeat?Math.min(5,(now-lastBeat)/1000):1;lastBeat=now;
+  h.z[hrz(b)]+=dt;h.sum+=b;h.n++;if(b>h.x)h.x=b;
+  if(T.mode!=='rest'){const m=h.mv[day.cur]||(h.mv[day.cur]={s:0,n:0,x:0});m.s+=b;m.n++;if(b>m.x)m.x=b}
+  win.s+=b;win.n++;
+  const slot=Math.floor(totMs()/1000/SI);
+  if(slot>=h.s.length){
+    while(h.s.length<slot)h.s.push(0); /* 0 = no reading (watch dropped) */
+    h.s.push(Math.round(win.s/win.n));win={s:0,n:0};
+    const tag=T.mode==='rest'?-1-day.cur:day.cur,lk=h.k[h.k.length-1];
+    if(!lk||lk[1]!==tag)h.k.push([h.s.length-1,tag]);
+    save();
+  }
+}
+function writeLog(){
+  const h=day.hr;
+  if(!day.done.length&&!day.tot&&!day.totOn&&!(h&&h.n)&&!day.feel&&!day.pain&&!day.note)return;
+  const w=wk(),L=ls.get('log',{});
+  L[day.d]={w,p:PROGRAM.name,mx:+ls.get('max',188),tot:Math.floor(totMs()/1000),
+    fin:ls.get('nights',[]).includes(day.d)?1:0,feel:day.feel||'',pain:day.pain||'',note:day.note||'',
+    mv:M.map((m,i)=>{const s=h&&h.mv&&h.mv[i];return[nm(m),m.t[w-1],day.done.includes(i)?1:0,day.times[i]||0,s&&s.n?Math.round(s.s/s.n):0,s?s.x:0,m.sec===PROGRAM.optional?1:0]}),
+    hr:h&&h.n?{a:Math.round(h.sum/h.n),x:h.x,z:h.z.map(Math.round),s:h.s,k:h.k}:null};
+  ls.set('log',L);
+}
+const FEEL={easy:'Easy',right:'Just right',hard:'Too hard'},PAINW={none:'None',green:'Green',yellow:'Yellow',red:'Red'};
+const zmin=z=>[1,2,3,4,5].map(i=>'Z'+i+' '+Math.round(z[i]/60)+' min').join(' · ')+' · under Z1 '+Math.round(z[0]/60)+' min';
+function counts(e){const pl=e.mv.filter(m=>!m[6]),op=e.mv.filter(m=>m[6]);return{pd:pl.filter(m=>m[2]).length,pt:pl.length,od:op.filter(m=>m[2]).length,ot:op.length}}
+function logText(){
+  const L=ls.get('log',{}),ks=Object.keys(L).sort();
+  if(!ks.length)return '';
+  let t='Ridgeline nightly log, '+ks.length+(ks.length>1?' nights':' night')+'\n';
+  for(const d of ks){
+    const e=L[d],c=counts(e);
+    t+='\n== '+pretty(d)+' · Week '+e.w+' · '+e.p+' ==\n';
+    t+='Total '+fmt(e.tot)+' · plan moves '+c.pd+' of '+c.pt+(c.ot?' · arm finisher '+c.od+' of '+c.ot:'')+(e.fin?' · finished':' · Finish not tapped')+'\n';
+    t+='Felt: '+(FEEL[e.feel]||'not set')+' · Pain: '+(PAINW[e.pain]||'not set')+(e.note?' · Note: '+e.note:'')+'\n';
+    if(e.hr)t+='Heart rate: avg '+e.hr.a+', max '+e.hr.x+' (max HR set to '+e.mx+'). Time in zones: '+zmin(e.hr.z)+'\n';
+    else t+='Heart rate: watch not connected\n';
+    t+='Moves (done or skipped · time · HR avg/max):\n';
+    for(const m of e.mv)t+='- '+m[0]+' ('+m[1]+(m[6]?', optional':'')+'): '+(m[2]?'done':'skipped')+(m[3]?' · '+fmt(m[3]):'')+(m[4]?' · '+m[4]+'/'+m[5]:'')+'\n';
+  }
+  return t;
+}
+function logChart(e){
+  const s=e.hr&&e.hr.s;if(!s||s.filter(v=>v>0).length<2)return '';
+  const W=340,H=150,l=30,r=22,tp=8,bt=20,pw=W-l-r,ph=H-tp-bt,mx=e.mx||188;
+  const vals=s.filter(v=>v>0),lo=Math.max(40,Math.floor((Math.min(...vals)-8)/10)*10),hi=Math.ceil((Math.max(Math.max(...vals),.8*mx)+5)/10)*10;
+  const X=i=>l+pw*i/Math.max(1,s.length-1),Y=v=>tp+ph*(1-(v-lo)/(hi-lo));
+  let g='';
+  /* rest periods shaded */
+  const k=e.hr.k||[];
+  k.forEach((m,j)=>{if(m[1]<0){const a=m[0],b=j+1<k.length?k[j+1][0]:s.length-1;g+=`<rect class="rs" x="${X(a).toFixed(1)}" y="${tp}" width="${Math.max(1,X(b)-X(a)).toFixed(1)}" height="${ph}"/>`}});
+  /* zone lines */
+  [.6,.7,.8,.9].forEach((f,i)=>{const v=Math.round(f*mx);if(v>lo&&v<hi){const y=Y(v).toFixed(1);g+=`<line class="gl" x1="${l}" x2="${l+pw}" y1="${y}" y2="${y}"/><text x="${l-4}" y="${+y+4}" text-anchor="end">${v}</text><text x="${l+pw+4}" y="${+y-3}">Z${i+2}</text>`}});
+  /* time axis */
+  const mins=s.length*SI/60,step=mins>40?20:mins>15?10:5;
+  for(let t=0;t<=mins;t+=step){const x=X(t*60/SI).toFixed(1);g+=`<text x="${x}" y="${H-4}" text-anchor="${t?'middle':'start'}">${t?t+' min':'0'}</text>`}
+  g+=`<line class="gl" x1="${l}" x2="${l+pw}" y1="${tp+ph}" y2="${tp+ph}"/>`;
+  /* the line, broken where the watch dropped */
+  let d='',pen=false;s.forEach((v,i)=>{if(v>0){d+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);pen=true}else pen=false});
+  g+=`<path class="ln" d="${d}"/><line class="cur" x1="0" x2="0" y1="${tp}" y2="${tp+ph}" hidden/>`;
+  return `<svg class="lgc" viewBox="0 0 ${W} ${H}" role="img" aria-label="Heart rate over the workout, average ${e.hr.a}, max ${e.hr.x} beats per minute" data-l="${l}" data-pw="${pw}">${g}</svg><p class="msg lgtip">Tap the line to read heart rate at any point. Shaded = rest.</p>`;
+}
+function logBody(d){
+  const e=ls.get('log',{})[d];if(!e)return '';
+  let h=logChart(e);
+  h+=`<p class="msg">Felt: ${FEEL[e.feel]||'not set'} · Pain: ${PAINW[e.pain]||'not set'}${e.note?' · '+e.note.replace(/</g,'&lt;'):''}</p>`;
+  if(e.hr)h+=`<p class="msg">Time in zones: ${zmin(e.hr.z)}</p>`;
+  h+='<table><tbody>'+e.mv.map(m=>`<tr class="${m[2]?'':'sk'}"><td>${m[0]}${m[6]?' <small>(optional)</small>':''}<br><small>${m[2]?'done':'skipped'}</small></td><td>${m[3]?fmt(m[3]):''}${m[4]?`<br><small>HR ${m[4]} avg · ${m[5]} max</small>`:''}</td></tr>`).join('')+'</tbody></table>';
+  return h;
+}
+function renderLog(){
+  const L=ls.get('log',{}),ks=Object.keys(L).sort().reverse();
+  $('logCopy').disabled=!ks.length;
+  if(!ks.length){$('logList').innerHTML='<p class="msg">No nights yet. Tonight shows up here once you tap Start or Done.</p>';return}
+  const open=[...document.querySelectorAll('.lg[open]')].map(x=>x.dataset.d);
+  $('logList').innerHTML=ks.map(d=>{const e=L[d],c=counts(e);
+    const a=[fmt(e.tot),c.pd+' of '+c.pt+' moves'];if(e.hr)a.push('HR '+e.hr.a+' avg, '+e.hr.x+' max');
+    const b=[];if(e.feel)b.push(FEEL[e.feel]);if(e.pain)b.push('Pain: '+PAINW[e.pain]);if(!e.fin)b.push('Finish not tapped');
+    return `<details class="lg" data-d="${d}"${open.includes(d)?' open':''}><summary><b>${pretty(d)} · Week ${e.w}</b><span>${a.join(' · ')}</span>${b.length?`<span>${b.join(' · ')}</span>`:''}</summary><div class="lgb">${open.includes(d)?logBody(d):''}</div></details>`}).join('');
+}
+$('logList').addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('lg')&&t.open)t.querySelector('.lgb').innerHTML=logBody(t.dataset.d)},true);
+$('logList').addEventListener('pointerdown',chartRead);
+$('logList').addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='mouse')chartRead(e)});
+function chartRead(ev){
+  const svg=ev.target.closest&&ev.target.closest('.lgc');if(!svg)return;
+  const d=svg.closest('.lg').dataset.d,e=ls.get('log',{})[d],s=e.hr.s,k=e.hr.k||[];
+  const r=svg.getBoundingClientRect(),vx=(ev.clientX-r.left)*340/r.width,l=+svg.dataset.l,pw=+svg.dataset.pw;
+  const i=Math.max(0,Math.min(s.length-1,Math.round((vx-l)/pw*(s.length-1))));
+  let tag=null;for(const m of k)if(m[0]<=i)tag=m[1];
+  const mv=tag==null?'':tag<0?'rest after '+e.mv[-1-tag-1]?.[0]:e.mv[tag]?.[0];
+  const c=svg.querySelector('.cur'),x=(l+pw*i/Math.max(1,s.length-1)).toFixed(1);c.setAttribute('x1',x);c.setAttribute('x2',x);c.hidden=false;
+  svg.nextElementSibling.textContent=fmt(i*SI)+' · '+(s[i]?s[i]+' bpm':'no reading')+(mv?' · '+mv:'');
+}
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true}catch(e){}
+  try{const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}catch(e){return false}
+}
+$('logCopy').addEventListener('click',async()=>{
+  save();const t=logText(),n=Object.keys(ls.get('log',{})).length;
+  $('logMsg').textContent=await copyText(t)?'Copied '+n+(n>1?' nights':' night')+'. Paste it into your chat with Claude.':"Couldn't copy on this phone. Try Share instead.";
+});
+if(navigator.share){$('logShare').hidden=false;$('logShare').addEventListener('click',()=>{save();navigator.share({title:'Ridgeline log',text:logText()}).catch(()=>{})})}
+/* tonight's check-in */
+function paintAsk(){
+  document.querySelectorAll('#feelChips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===day.feel));
+  document.querySelectorAll('#painChips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===day.pain));
+  $('dayNote').value=day.note||'';
+}
+function chip(key){return e=>{const b=e.target.closest('button[data-v]');if(!b)return;day[key]=day[key]===b.dataset.v?'':b.dataset.v;save();paintAsk();renderLog()}}
+$('feelChips').addEventListener('click',chip('feel'));
+$('painChips').addEventListener('click',chip('pain'));
+$('dayNote').addEventListener('input',()=>{day.note=$('dayNote').value.trim();save()});
+$('dayNote').addEventListener('change',renderLog);
+/* a new day while the app sat open: reload so tonight gets its own page in the log */
+let hidAt=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){hidAt=Date.now();return}
+  if(ds(new Date())!==TODAY&&(!day.totOn||Date.now()-hidAt>2*3600e3))location.reload();
+});
+
 const first=M.findIndex((m,i)=>!day.done.includes(i));
 if(day.cur==null||day.cur>=M.length||day.done.includes(day.cur))day.cur=first<0?0:first;
 renderWeeks();renderList();renderNow();
-paintTotal();
+paintTotal();paintAsk();renderLog();
 
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
