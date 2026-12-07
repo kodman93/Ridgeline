@@ -26,6 +26,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-
 h1,h2,h3,.big{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;line-height:1.05;margin:0;font-weight:600}
 button{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 16px;cursor:pointer}
 input{font:inherit;font-size:16px;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px;width:6em}
+input[type=checkbox]{width:24px;height:24px;min-height:0;padding:0;margin:0;flex:none;accent-color:var(--blaze)}
 button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--blaze);outline-offset:2px}
 .go{background:var(--blaze);border-color:var(--blaze);color:#fff;font-weight:600}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -173,12 +174,14 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
     <div class="hrbig"><b id="hrVal">--</b><span>bpm</span><span class="zone" id="hrZone" hidden></span></div>
     <div class="btns"><button class="go" id="hrBtn">Connect watch</button></div>
     <p class="msg" id="hrMsg">Live heart rate from your watch while you work out.</p>
+    <label><input type="checkbox" id="hrAuto"> Ask for the watch on my first Start or Done each time I open Ridgeline</label>
     <label>Max heart rate <input id="maxhr" type="number" inputmode="numeric" min="150" max="220" value="188"> bpm</label>
     <details><summary>Set up the watch</summary>
       <ol>
         <li>On the Fenix, from the heart rate widget, hold MENU, choose Heart Rate Options, then Broadcast Heart Rate, and press Start. (Or: hold MENU, Settings, Sensors, Wrist Heart Rate, Broadcast Heart Rate.) The watch then sends your heart rate over Bluetooth until you stop it.</li>
         <li>Use Broadcast Heart Rate, not Broadcast During Activity; the during-activity option may not send over Bluetooth. If the fenix never shows up, update the watch in Garmin Express or Garmin Connect.</li>
-        <li>Tap Connect watch and pick your fenix from the list. Allow Nearby devices if Chrome asks.</li>
+        <li>Make it one button: hold MENU for settings, choose System, then Hot Keys, pick a button to hold, and choose Broadcast Heart Rate. If Ridgeline can't find the watch after a hot-key start, use the menu path above.</li>
+        <li>Pick your fenix from the list when Ridgeline asks on your first Start or Done (or tap Connect watch). Allow Nearby devices if Chrome asks. Chrome makes you pick it once each time you open the app; if the signal drops mid-workout, Ridgeline reconnects by itself.</li>
       </ol>
       <p class="msg">Ridgeline shows live heart rate only; it can't save workouts to Garmin Connect. Broadcasting uses extra watch battery.</p>
     </details>
@@ -505,7 +508,7 @@ function finishMove(sec){
   else{clearT();T.mode='idle';$('tBarWrap').hidden=true;$('tAdd').hidden=true;$('timer').classList.remove('rest');$('tSeg').textContent='All done · tap Finish tonight';$('tClock').textContent=fmt(Math.floor(totMs()/1000));prim('Start');$('fin').scrollIntoView({behavior:'smooth',block:'center'})}
 }
 $('tStart').addEventListener('click',()=>{
-  unlock();startTotal();
+  autoWatch();unlock();startTotal();
   if(T.mode==='idle')prepMove(false);
   if(T.mode==='up'){if(T.run){T.upAcc=upMs();clearT();prim('Resume')}else startUp();return}
   if(T.run){T.left=T.end-Date.now();clearT();prim('Resume');return}
@@ -523,7 +526,7 @@ async function wake(){try{if(!wl&&navigator.wakeLock){wl=await navigator.wakeLoc
 
 function markDone(i,on){const has=day.done.includes(i);if(on&&!has)day.done.push(i);if(!on&&has)day.done=day.done.filter(x=>x!==i);save();renderList()}
 $('bDone').addEventListener('click',()=>{
-  unlock();startTotal();
+  autoWatch();unlock();startTotal();
   const sec=T.mode==='up'?Math.round(upMs()/1000):0;
   finishMove(sec);
 });
@@ -564,22 +567,58 @@ function setHR(b){
   $('hrPillZone').textContent=ZN[z];$('hrPill').hidden=false;
 }
 const msg=t=>{$('hrMsg').textContent=t};
-$('hrBtn').addEventListener('click',async()=>{
+const HR={dev:null,want:false,tries:0,rt:null,asked:false};
+const hrAuto=$('hrAuto');hrAuto.checked=ls.get('hrauto',true);
+hrAuto.addEventListener('change',()=>ls.set('hrauto',hrAuto.checked));
+function onBeat(e){const v=e.target.value,f=v.getUint8(0);setHR(f&1?v.getUint16(1,true):v.getUint8(1))}
+async function hookUp(dev){
+  if(HR.dev!==dev){HR.dev=dev;dev.addEventListener('gattserverdisconnected',onDrop)}
+  HR.want=true;
+  const srv=await dev.gatt.connect(),svc=await srv.getPrimaryService('heart_rate'),ch=await svc.getCharacteristic('heart_rate_measurement');
+  ch.addEventListener('characteristicvaluechanged',onBeat);
+  await ch.startNotifications();
+  clearTimeout(HR.rt);HR.tries=0;ls.set('watch',dev.name||'watch');
+  msg('Connected to '+(dev.name||'watch')+'.');$('hrBtn').textContent='Reconnect';
+}
+function onDrop(){
+  $('hrPillVal').textContent='--';$('hrVal').textContent='--';$('hrBtn').textContent='Connect watch';
+  if(!HR.want||!HR.dev)return;
+  clearTimeout(HR.rt);
+  if(HR.tries>=30){HR.want=false;msg('Lost the watch. Check that Broadcast Heart Rate is still on, then tap Connect watch.');return}
+  HR.tries++;msg('Watch signal lost. Reconnecting…');
+  HR.rt=setTimeout(()=>{if(HR.dev.gatt.connected)return;hookUp(HR.dev).catch(onDrop)},4000);
+}
+async function pickWatch(){
   if(!navigator.bluetooth){msg("This browser can't use Bluetooth. Open Ridgeline from Chrome on your Android phone.");return}
-  try{
-    const dev=await navigator.bluetooth.requestDevice({filters:[{services:['heart_rate']}]});
-    msg('Connecting to '+(dev.name||'watch')+'…');
-    dev.addEventListener('gattserverdisconnected',()=>{msg('Watch disconnected. Tap Connect watch to reconnect.');$('hrBtn').textContent='Connect watch'});
-    const srv=await dev.gatt.connect(),svc=await srv.getPrimaryService('heart_rate'),ch=await svc.getCharacteristic('heart_rate_measurement');
-    ch.addEventListener('characteristicvaluechanged',e=>{const v=e.target.value,f=v.getUint8(0);setHR(f&1?v.getUint16(1,true):v.getUint8(1))});
-    await ch.startNotifications();
-    msg('Connected to '+(dev.name||'watch')+'.');$('hrBtn').textContent='Reconnect';
-  }catch(e){
-    if(e.name==='NotFoundError')msg('No watch picked. Turn on Broadcast Heart Rate on the Fenix, then try again.');
+  HR.asked=true;
+  let dev;
+  try{dev=await navigator.bluetooth.requestDevice({filters:[{services:['heart_rate']}]})}
+  catch(e){
+    if(e.name==='NotFoundError')msg('No watch picked. Turn on Broadcast Heart Rate on the Fenix, then tap Connect watch.');
     else if(e.name==='SecurityError'||e.name==='NotAllowedError')msg('Bluetooth was blocked. Check that Chrome is allowed Nearby devices in your phone settings, then try again.');
     else msg("Couldn't connect: "+e.message);
+    return;
   }
-});
+  msg('Connecting to '+(dev.name||'watch')+'…');HR.tries=0;
+  try{await hookUp(dev)}catch(e){onDrop()}
+}
+$('hrBtn').addEventListener('click',pickWatch);
+// First Start or Done after opening the app: ask for the watch in the same tap (Chrome needs a tap to show the list).
+function autoWatch(){if(HR.asked||HR.want||!hrAuto.checked||!navigator.bluetooth)return;pickWatch()}
+// If Chrome remembers the watch (only with its newer Bluetooth permissions turned on), find it without asking.
+(async()=>{
+  try{
+    if(!navigator.bluetooth||!navigator.bluetooth.getDevices)return;
+    const ds=await navigator.bluetooth.getDevices();if(!ds.length)return;
+    const dev=ds.find(d=>d.name&&d.name===ls.get('watch',null))||ds[0];
+    msg('Looking for '+(dev.name||'your watch')+'. Turn on Broadcast Heart Rate.');
+    if(dev.watchAdvertisements){
+      const stop=new AbortController();
+      dev.addEventListener('advertisementreceived',()=>{stop.abort();if(!HR.want)hookUp(dev).catch(onDrop)},{once:true});
+      await dev.watchAdvertisements({signal:stop.signal});
+    }else await hookUp(dev);
+  }catch(e){}
+})();
 
 const first=M.findIndex((m,i)=>!day.done.includes(i));
 if(day.cur==null||day.cur>=M.length||day.done.includes(day.cur))day.cur=first<0?0:first;
