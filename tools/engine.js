@@ -76,7 +76,7 @@
     g.wall.style.display = c.wall ? '' : 'none'; if (c.wall) { g.wall.setAttribute('x1', c.wall); g.wall.setAttribute('x2', c.wall); }
     g.box.style.display = c.box ? '' : 'none';
     if (c.box) { g.box.setAttribute('x', c.box[0]); g.box.setAttribute('y', c.box[1]); g.box.setAttribute('width', c.box[2]); g.box.setAttribute('height', c.box[3]); }
-    g.db1.style.display = g.db2.style.display = c.db ? '' : 'none';
+    g.db1.style.display = c.db ? '' : 'none'; g.db2.style.display = c.db && c.db !== 'n' ? '' : 'none'; /* db:'n' = near hand only */
     g.torso.style.display = front ? 'none' : ''; g.tf.style.display = front ? '' : 'none';
     g.arrows.textContent = '';
     (c.ar || []).forEach(a => el('line', { x1: a[0], y1: a[1], x2: a[2], y2: a[3], 'marker-end': 'url(#rlah)' }, g.arrows));

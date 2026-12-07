@@ -27,8 +27,9 @@ def ik(a, b, l1, l2, bend):
     return m, end
 
 def frame(hip, T, hand1, hand2, ank1, ank2, ft1=90, ft2=90, H=None, eb1=-1, eb2=-1, kb1=1, kb2=1,
-          pin='hip', c=0, front=False, U=None, F=None, Th=None, S=None, Ft1=None, Ft2=None, sw=SW, hw=HW):
-    Tl = L['T']
+          pin='hip', c=0, front=False, U=None, F=None, Th=None, S=None, Ft1=None, Ft2=None, sw=SW, hw=HW,
+          Th1=None, Th2=None, S1=None, S2=None, Tl=None):
+    Tl = Tl or L['T']
     neck = add(hip, vec(T, Tl))
     head = add(neck, vec(H if H is not None else T, L['H']))
     u = unit(sub(neck, hip)); p = (-u[1], u[0])
@@ -39,8 +40,8 @@ def frame(hip, T, hand1, hand2, ank1, ank2, ft1=90, ft2=90, H=None, eb1=-1, eb2=
     e1, w1 = ik(s1, hand1, Ul, Fl, eb1)
     e2, w2 = ik(s2, hand2, Ul, Fl, eb2)
     Thl, Sl = Th or L['Th'], S or L['S']
-    k1, a1 = ik(h1, ank1, Thl, Sl, kb1)
-    k2, a2 = ik(h2, ank2, Thl, Sl, kb2)
+    k1, a1 = ik(h1, ank1, Th1 or Thl, S1 or Sl, kb1)
+    k2, a2 = ik(h2, ank2, Th2 or Thl, S2 or Sl, kb2)
     t1 = add(a1, vec(ft1, Ft1 or L['Ft'])); t2 = add(a2, vec(ft2, Ft2 or L['Ft']))
     pts = [head, neck, e1, w1, e2, w2, hip, k1, a1, t1, k2, a2, t2]
     return dict(p=I[pin], c=c, j=[round(v, 1) for pt in pts for v in pt])
@@ -432,6 +433,106 @@ FIG['Warm-up'] = [
     dict(v='f', l='Hip circles', f=[hipcircle(-9), hipcircle(9)], d=800, h=100),
     dict(v='s', l='Cat-cow', f=[cow, cat], d=1300, h=500),
     dict(v='s', l='Glute bridges', f=[dn, up], d=900, h=250),
+]
+
+
+# ================= added Dec 2026 =================
+# ---------- single-leg balance: stand on the far leg, near foot lifted behind ----------
+blx = 160
+def balance(lean):
+    hip = (blx + lean * 0.4, ANK - L['Th'] - L['S'] + 0.5)
+    T = 180 - lean
+    neck = add(hip, vec(T, L['T']))
+    kn = add(hip, vec(6, L['Th'])); ank2 = add(kn, vec(-62, L['S']))
+    return frame(hip, T, add(neck, (12, 49)), add(neck, (-9, 50)), (blx, ANK), ank2, ft1=90, ft2=-20, pin='ankle1', H=T)
+FIG['Single-leg balance'] = [dict(v='s', f=[balance(-2), balance(2.5)], d=1400, h=500)]
+
+# ---------- wall hip hinge (wall behind, hands on hips) ----------
+HWL = 104
+hhx = HWL + 32
+def hinge(a):
+    hip_st = (hhx, ANK - L['Th'] - L['S'] + 0.5)
+    hip_bk = (HWL + 10, 0); hip_bk = (hip_bk[0], ANK - math.sqrt(71 ** 2 - (hhx - hip_bk[0]) ** 2))
+    hip = (hip_st[0] + (hip_bk[0] - hip_st[0]) * a, hip_st[1] + (hip_bk[1] - hip_st[1]) * a)
+    T = 180 - 56 * a
+    hand = add(hip, vec(T, 7))
+    return frame(hip, T, add(hand, (3, 0)), add(hand, (-1, 0)), (hhx, ANK), (hhx, ANK), pin='ankle1', H=T - 4 * a)
+hst = hinge(0)
+FIG['Wall hip hinge'] = [dict(v='s', lin=1, wall=HWL, f=path(hinge, hold=650, d=210),
+                              ar=[[round(hhx + 18, 1), round(hip_of(hst)[1] + 9, 1), round(HWL + 14, 1), round(hip_of(hst)[1] + 9, 1)]])]
+
+# ---------- bridge march and single-leg glute bridge (supine, head left) ----------
+hipBU = hip_of(up); TBU = ang(sub(NECK_SUP, hipBU)); handB = (NECK_SUP[0] + 49, ANK)
+def bpose(ank1, ank2, hip=hipBU, ft1=90, ft2=90, kb1=1):
+    T = ang(sub(NECK_SUP, hip))
+    return frame(hip, T, handB, handB, ank1, ank2, ft1=ft1, ft2=ft2, H=-80, eb1=1, eb2=1, kb1=kb1, kb2=1, pin='neck')
+m0 = bpose((200, ANK), (200, ANK))
+mA = bpose((197, ANK - 17), (200, ANK), ft1=105)
+mB = bpose((200, ANK), (197, ANK - 17), ft2=105)
+FIG['Bridge march'] = [dict(v='s', f=[m0, mA, m0, mB], d=650, h=450)]
+def slb(f):
+    hip = hip_of(f); kn2 = (f['j'][20], f['j'][21])
+    d = unit(sub(kn2, hip)); a1 = add(hip, d, L['Th'] + L['S'] - 1)
+    return bpose(a1, (200, ANK), hip=hip, ft1=ang(d) + 75)
+FIG['Single-leg glute bridge'] = [dict(v='s', f=[slb(dn), slb(up)], d=1100, h=500, ar=[up_arrow(up)])]
+
+# ---------- face-down Y raise (prone, head right) ----------
+hipY = (128, 172)
+def yraise(lift):
+    neck = add(hipY, vec(90, L['T']))
+    hand = add(neck, vec(84 + lift, 52))
+    return frame(hipY, 90, hand, hand, add(hipY, (-74.4, 3)), add(hipY, (-74.4, 3)), ft1=-84, ft2=-84, H=96 + lift * 0.2,
+                 eb1=1, eb2=1, pin='hip')
+y0, y1 = yraise(0), yraise(26)
+FIG['Face-down Y raise'] = [dict(v='s', f=[y0, y1], d=900, h=600,
+                                 ar=[[round(y1['j'][6] - 4, 1), round(y1['j'][7] - 6, 1), round(y1['j'][6] - 4, 1), round(y1['j'][7] - 26, 1)]])]
+
+# ---------- seated dumbbell shoulder press (sitting on the box) ----------
+SBX, SBW = 104, 54
+hipS = (SBX + 22, BOX_TOP - 6)
+neckS = add(hipS, vec(180, L['T']))
+ankS = (hipS[0] + 40, ANK)
+def press(up_):
+    hand = add(neckS, vec(174, 52)) if up_ else add(neckS, (11, -3))
+    return frame(hipS, 180, hand, hand, ankS, ankS, ft1=90, ft2=90, pin='hip', H=180)
+pr0, pr1 = press(False), press(True)
+FIG['Seated dumbbell shoulder press'] = [dict(v='s', db=1, box=[SBX, BOX_TOP, SBW, FLOOR - BOX_TOP], f=[pr0, pr1], d=1000, h=400)]
+
+# ---------- suitcase carry: farmer walk with one dumbbell ----------
+FIG['Suitcase carry, walking'] = [dict(v='s', db='n', f=[walk(True), walk(False)], d=650, h=40)]
+
+# ---------- cool-down ----------
+KX = 128
+def hipflex(s):
+    hip = (KX + s, LIE - math.sqrt(L['Th'] ** 2 - s ** 2))
+    ank1 = (KX + 44, ANK)
+    k1, _ = ik(hip, ank1, L['Th'], L['S'], 1)
+    hand = add(k1, (-3, -5))
+    return frame(hip, 182, hand, hand, ank1, (KX - 37, ANK - 2), ft1=90, ft2=-92, pin='knee2', H=180)
+hfs = path(lambda a: hipflex(10 * a), n=4, hold=1100, d=260)
+seat = (160, BOX_TOP - 6)
+def fig4(lean):
+    h2 = add(seat, (HW, 0)); a2 = (seat[0] + 10, ANK)
+    k2, _ = ik(h2, a2, 7, L['S'], 1)
+    a1 = add(k2, (-1, -6))
+    Tl = L['T'] - 11 * lean
+    neck = add(seat, vec(180, Tl))
+    h1 = add(seat, (-HW, 0))
+    k1, _ = ik(h1, a1, 16, L['S'], 1)
+    return frame(seat, 180, add(k1, (2, -5)), add(a1, (-5, -6)), a1, a2, ft1=75, ft2=150, front=True, pin='hip',
+                 Th1=16, Th2=7, Tl=Tl, H=180, eb1=1, eb2=-1, kb1=1, kb2=1, Ft1=9, Ft2=6)
+childx = 150
+def child(b):
+    kn = (childx, LIE); hip = add(kn, vec(-112, L['Th']))
+    hip = (hip[0], hip[1] + b)
+    T = 82 - b; neck = add(hip, vec(T, L['T']))
+    return frame(hip, T, (neck[0] + 51, ANK), (neck[0] + 51, ANK), (childx - 37, ANK - 1), (childx - 37, ANK - 1),
+                 ft1=-95, ft2=-95, H=75 - b, eb1=1, eb2=1, pin='knee1')
+FIG['Cool-down'] = [
+    dict(v='s', l='Hip flexor stretch', lin=1, f=hfs),
+    dict(v='f', l='Figure-4 stretch', box=[132, BOX_TOP, 56, FLOOR - BOX_TOP], f=[fig4(0), fig4(1)], d=1300, h=900),
+    dict(v='s', l="Child's pose", f=[child(0), child(1.5)], d=1600, h=600),
+    dict(v='s', l='Pelvic floor squeezes', f=[dn, dn], d=600, h=1500),
 ]
 
 json.dump(FIG, open('figs.json', 'w'), separators=(',', ':'))
