@@ -102,7 +102,12 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 .slab button:not(.go){background:transparent;border-color:rgba(255,255,255,.35);color:#f2f7f3}
 .tot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;color:#b9d2c4;font-size:15px}
 .tot b{font:600 24px/1 "Barlow Condensed",sans-serif;color:#f2f7f3;font-variant-numeric:tabular-nums}
-.tot button{margin-left:auto;min-height:40px;font-size:14px}
+.tot button{min-height:40px;font-size:14px}
+.tot .tbtns{margin-left:auto;display:flex;gap:8px}
+.bd{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:12px}
+.bd summary{cursor:pointer;font-weight:600}
+.bd ol{margin:8px 0 0;padding-left:20px}
+.bd li{margin:4px 0}
 .hrpill{display:inline-flex;gap:6px;align-items:baseline;margin-top:12px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.1);font-size:15px}
 .hrpill b{font:600 22px/1 "Barlow Condensed",sans-serif}
 </style>
@@ -121,7 +126,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
       <div class="bar" id="tBarWrap"><i id="tBar"></i></div>
       <div class="btns"><button class="go" id="tStart">Start</button><button id="tAlt">Reset</button><button id="tAdd" hidden>+15 s</button></div>
     </div>
-    <div class="tot"><span>Workout total</span><b id="tTot">0:00</b><button id="totBtn">Pause total</button></div>
+    <div class="tot"><span>Workout total</span><b id="tTot">0:00</b><span class="tbtns"><button id="vBtn" aria-pressed="true">Voice on</button><button id="totBtn">Pause total</button></span></div>
     <div class="hrpill" id="hrPill" hidden><span>HR</span><b id="hrPillVal">--</b><span id="hrPillZone"></span></div>
     <div class="btns"><button id="bPrev">Back</button><button class="go" id="bDone">Done, next</button></div>
     <div class="btns" id="skipRow" hidden><button id="bSkip">Skip the arm finisher tonight</button></div>
@@ -191,6 +196,19 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 .foot{max-width:1240px;margin:0 auto;padding:8px max(5vw,16px) 40px;color:var(--mute);font-size:13px}
 </style>
 <section class="more">
+  <div class="box" id="voiceBox">
+    <h3>Voice coach</h3>
+    <p class="msg" style="margin-top:0">Ridgeline talks you through the workout over your music: what's next, the rep count at a steady pace, and the timed parts (go, halfway, ten seconds, switch). You can keep your eyes off the screen.</p>
+    <label><input type="checkbox" id="vOn"> Talk me through the workout</label>
+    <label><input type="checkbox" id="vCount"> Count my reps out loud</label>
+    <label><input type="checkbox" id="vAuto"> Go to the next move by itself after the last rep</label>
+    <div class="ask"><span>Rep pace</span><div class="chips" id="vPace"><button type="button" data-v="1.25" aria-pressed="false">Slower</button><button type="button" data-v="1" aria-pressed="false">Normal</button><button type="button" data-v="0.8" aria-pressed="false">Faster</button></div></div>
+    <div class="btns" style="margin-top:12px"><button class="go" id="vTest">Test the voice</button></div>
+    <p class="msg" id="vMsg"></p>
+    <details class="bd"><summary>Using it with YouTube Music</summary><div>
+      <ol><li>Start your playlist in YouTube Music first.</li><li>Open Ridgeline and leave it on the screen. The screen stays on while a timer runs.</li><li>Don't switch apps mid-workout: Chrome pauses Ridgeline in the background, so the voice and timers stop. Skip songs from the music controls in your notification shade instead.</li><li>The voice plays at your media volume, the same as the music. Try Test the voice with your playlist going; if the voice gets buried, tell Claude.</li><li>Tap Pause any time you need longer; the count waits for you.</li></ol>
+    </div></details>
+  </div>
   <div class="box">
     <h3>Fenix 6X heart rate</h3>
     <div class="hrbig"><b id="hrVal">--</b><span>bpm</span><span class="zone" id="hrZone" hidden></span></div>
@@ -257,13 +275,16 @@ const PROGRAM={
   {from:'2027-01-02',to:'2027-01-10',label:'Jan 2–10',nights:'5–6'}
  ],
  moves:[
- {sec:'Warm-up',name:'Warm-up',q:'cat cow stretch leg swings warm up',r:0,t:['5 moves','5 moves','5 moves','5 moves'],
+ {sec:'Warm-up',name:'Warm-up',q:'cat cow stretch leg swings warm up',r:0,t:['About 3½ min','About 3½ min','About 3½ min','About 3½ min'],k:'seq',
+  seq:[['Leg swings · right leg, forward and back, then side to side',30,0],['Switch legs',4,0,1],['Leg swings · left leg',30,0],
+   ['Hip circles · 10 each way',25,2],['Arm circles · 10 forward, 10 back',25,1],['Next: hands and knees',6,3,1],['Cat-cow · 10 slow',45,3,0,10],
+   ['Next: on your back, knees bent',6,4,1],['Glute bridges · 10',30,4,0,10]],
   lines:['Leg swings: 10 forward and back, 10 side to side, each leg','Hip circles: 10 each direction','Arm circles: 10 forward, 10 backward','Cat-cow: 10 slow reps on hands and knees','Glute bridges: 10'],
   why:"Gets blood into your hips, back and shoulders so the first real moves don't feel stiff, and lowers the chance of tweaking a cold joint.",
   how:["Leg swings: hold the wall, swing one leg forward and back, then across your body side to side.","Hip circles: hands on hips, draw big slow circles like a hula hoop.","Arm circles: arms straight out, small circles growing to big ones.","Cat-cow: on hands and knees, round your back up as you breathe out, let it sag as you breathe in.","Glute bridges: on your back, knees bent, lift your hips and lower."],
   tips:["Smooth and easy. You're loosening up, not stretching hard.","If one spot feels tight tonight, give it a few extra reps."],
   ease:"Make every movement smaller and slower, and skip any one that pinches."},
- {sec:WU,name:'Wall hip hinge',q:'wall hip hinge drill',r:0,t:['10','10','12','12'],
+ {sec:WU,name:'Wall hip hinge',rp:{n:[10,10,12,12],tp:4},q:'wall hip hinge drill',r:0,t:['10','10','12','12'],
   cue:"Heels about a foot from the wall. Push your butt back to touch it, back flat, knees soft.",
   why:"Teaches your body to bend at the hips instead of rounding your lower back. It's the safe way to pick up anything heavy: an elk quarter, a cooler, your kids, your wife. It's the same pattern as a deadlift, with no weight and nothing to get wrong.",
   how:["Stand with your back to the wall, heels about a foot away, feet hip-width apart.","Hands on your hips, knees slightly bent.","Push your hips straight back until your butt touches the wall. Your chest tips forward and your back stays flat.","Squeeze your glutes and stand back up tall."],
@@ -275,19 +296,19 @@ const PROGRAM={
   how:["Stand next to the wall, close enough to touch it.","Shift your weight onto your right foot and lift your left foot a few inches behind you.","Stand tall with a soft knee and hold.","The timer gives you 5 seconds to switch, then the left foot."],
   tips:["Grip the floor with your toes and keep your hips level.","Small wobbles are the point; they're what trains your ankle.","Week 4: close your eyes for the last 10 seconds, with a hand near the wall."],
   ease:"Touch the wall with a fingertip, or rest the toes of your lifted foot on the floor."},
- {sec:P1,name:['Glute bridge','Glute bridge','Long-lever glute bridge','Long-lever glute bridge'],r:15,t:['15','20','15','20'],
+ {sec:P1,rp:{n:[15,20,15,20],tp:3.5},name:['Glute bridge','Glute bridge','Long-lever glute bridge','Long-lever glute bridge'],r:15,t:['15','20','15','20'],
   cue:"Squeeze your glutes at the top, ribs down. Long-lever means feet farther from your butt, not farther apart.",
   why:"Strengthens your glutes, the main engine for climbing, lifting off the floor and driving your hips. Strong glutes take load off your lower back.",
   how:["Lie on your back, knees bent, feet flat and hip-width apart, arms at your sides.","Brace your stomach and press through your heels.","Lift your hips until shoulders, hips and knees make a straight line.","Squeeze your glutes for one second at the top, then lower slowly."],
   tips:["Feel it in your butt, not your lower back. If your back takes over, don't lift as high.","Hamstrings cramping: bring your feet a little closer.","Long-lever (weeks 3–4): walk your feet farther from your butt, not wider apart."],
   ease:"Lift only halfway, feet a little closer to your butt. Back aches: tuck your tailbone slightly before you lift. Weeks 3–4: go back to the regular bridge."},
- {sec:P1,name:'Dead bug',r:15,t:['8 per side','10 per side','12 per side','15 per side'],
+ {sec:P1,name:'Dead bug',rp:{n:[8,10,12,15],tp:3.5,sd:'alt'},r:15,t:['8 per side','10 per side','12 per side','15 per side'],
   cue:"Lower back stays pressed to the floor. If your arm and leg won't move together, move the arm first, then the leg.",
   why:"Trains your deep core and hip flexors to hold your spine still while your arms and legs move. That's what protects your back when you carry, lift or twist.",
   how:["Lie on your back, arms straight up toward the ceiling, knees bent 90° over your hips.","Press your lower back flat into the floor.","Slowly lower your right arm overhead and straighten your left leg toward the floor at the same time.","Stop before your back arches, bring them back, then do the left arm and right leg."],
   tips:["Breathe out as you reach.","Slow beats fast: about 3 seconds out and 3 back.","Coordination off: move the arm first, then the leg, until it clicks."],
   ease:"Keep your arms still and move only your legs, or just tap one heel to the floor at a time with your knee bent."},
- {sec:P1,name:'Bird dog',r:15,t:['8 per side','10 per side','12 per side','15 per side'],
+ {sec:P1,name:'Bird dog',rp:{n:[8,10,12,15],tp:4.5,sd:'alt'},r:15,t:['8 per side','10 per side','12 per side','15 per side'],
   cue:"Reach long with the opposite arm and leg. Hips stay level, no twisting.",
   why:"Builds the low-back and core stability that keeps your spine steady on uneven ground and under a load.",
   how:["Hands under shoulders, knees under hips.","Brace your stomach.","Reach your right arm forward and left leg back until both are level with your body.","Hold 2 seconds, return slowly, then switch sides."],
@@ -299,31 +320,31 @@ const PROGRAM={
   how:["Lie on your right side, elbow under your shoulder, legs straight and stacked. Bend your knees to make it easier.","Lift your hips so you're in a straight line from head to feet (or to your knees).","Hold and breathe normally.","The timer gives you 5 seconds to switch, then the left side."],
   tips:["Push the floor away with your elbow so your shoulder doesn't sink.","Keep your hips forward, not piked back.","Shaking near the end is normal."],
   ease:"Knees bent, hips a little lower, and cut the hold in half. Shoulder hurts: stand and lean sideways into the wall on your forearm instead."},
- {sec:P1,name:'Side-lying leg raise',q:'side lying leg raise glute medius',r:15,t:['10 per side','12 per side','15 per side','15 per side, 2 s hold'],
+ {sec:P1,name:'Side-lying leg raise',rp:{n:[10,12,15,15],tp:[3,3,3,4.5],sd:'each',sw:7},q:'side lying leg raise glute medius',r:15,t:['10 per side','12 per side','15 per side','15 per side, 2 s hold'],
   cue:"Hips stacked, toes pointing forward. Lift the top leg, lower it slowly.",
   why:"Works your outer hip, which keeps your knees tracking straight and your pelvis level when you step up or walk rough ground.",
   how:["Lie on your side, bottom knee bent for balance, top leg straight.","Turn your top toes slightly toward the floor.","Lift the top leg 12 to 18 inches, leading with your heel.","Lower slowly. Do all reps, then roll over and do the other side."],
   tips:["Don't let your hips roll back.","You should feel it on the side of your butt, not the front of your hip.","Week 4: hold 2 seconds at the top."],
   ease:"Lift lower and slower. Front of the hip pinches: bend the top knee slightly."},
- {sec:P1,name:['Bridge march','Bridge march','Single-leg glute bridge','Single-leg glute bridge'],q:'glute bridge march single leg glute bridge',r:30,t:['6 per side','8 per side','8 per side','10 per side'],
+ {sec:P1,rp:{n:[6,8,8,10],tp:[2,2,3,3],sd:['alt','alt','each','each']},name:['Bridge march','Bridge march','Single-leg glute bridge','Single-leg glute bridge'],q:'glute bridge march single leg glute bridge',r:30,t:['6 per side','8 per side','8 per side','10 per side'],
   cue:"Weeks 1–2: hips up and level, lift one foot an inch or two, set it down, switch. Weeks 3–4: one leg straight, push through the other heel.",
   why:"Works your glutes and the backs of your thighs one leg at a time, the way you climb. Strong hamstrings take strain off your knees on downhills, and keeping your hips level trains the core muscles that protect your back.",
   how:["Lie on your back like a glute bridge and lift your hips.","Weeks 1–2 (march): keep your hips up and level, lift one foot an inch or two, set it down, then lift the other.","Weeks 3–4 (single-leg): straighten one leg in line with your other thigh, push through the planted heel to lift your hips, then lower.","Weeks 3–4: do all reps on one leg, then switch."],
   tips:["Don't let the hip on the lifted side drop.","Feel it in your butt and the back of your thigh, not your lower back.","Back of the thigh cramping: bring the planted foot a little closer to your butt."],
   ease:"Go back to a regular two-leg glute bridge. In the single-leg version, keep the lifted knee bent instead of straight."},
- {sec:P1,name:'Push-up',r:45,t:['10 total','10 total','12 total','12 total'],
+ {sec:P1,name:'Push-up',rp:{n:[10,10,12,12],tp:3},r:45,t:['10 total','10 total','12 total','12 total'],
   cue:"Full push-ups first, then finish on your knees. Elbows about 45° from your body.",
   why:"Builds your chest, shoulders and triceps: pushing strength and a big part of the shirt-off look.",
   how:["Hands a little wider than your shoulders, body straight from head to heels.","Lower your chest to about a fist's height from the floor, elbows about 45° from your body.","Push back up to straight arms.","When full reps slow down, drop to your knees and finish the count."],
   tips:["Squeeze your glutes so your hips don't sag.","Elbows cranky: turn your hands slightly outward.","Try to get one more full rep before dropping to your knees each week."],
   ease:"Do them all on your knees, or with your hands on the box. Shoulder or elbow hurts: hands a little wider and turned out, and don't go as deep."},
- {sec:P1,name:'Dumbbell floor press',r:60,t:['20 lb × 10','25 lb × 10','25 lb × 12','30 lb × 10'],
+ {sec:P1,name:'Dumbbell floor press',rp:{n:[10,10,12,10],tp:3},r:60,t:['20 lb × 10','25 lb × 10','25 lb × 12','30 lb × 10'],
   cue:"Knee-kick the dumbbells into place. Stop just before your elbows touch the floor.",
   why:"Builds chest and triceps with real weight while the floor keeps your shoulders safe.",
   how:["Sit with the dumbbells standing on your thighs, lie back and use your knees to kick them up beside your chest.","Knees bent, feet flat.","Press straight up until your arms are straight.","Lower until your elbows almost touch the floor, then press again."],
   tips:["Elbows about 45° from your body, not straight out.","Stop just before your elbows touch to avoid the funny-bone tingle.","The last 2 reps should be hard but clean."],
   ease:"Use 5 lb lighter, or press one arm at a time. Shoulder hurts: tuck your elbows closer to your sides."},
- {sec:P1,name:'Face-down Y raise',q:'prone Y raise',r:30,t:['8, no weight','10, no weight','12, no weight','10 with 5 lb dumbbells, or 15 with none'],
+ {sec:P1,name:'Face-down Y raise',rp:{n:[8,10,12,10],tp:4.5},q:'prone Y raise',r:30,t:['8, no weight','10, no weight','12, no weight','10 with 5 lb dumbbells, or 15 with none'],
   cue:"Arms overhead in a Y, thumbs up. Lift them a few inches, squeeze your shoulder blades, hold 2 seconds.",
   why:"Works the backs of your shoulders and the muscles between your shoulder blades. They pull your shoulders back under a pack, balance all the pushing in this workout so your shoulders stay healthy, and make your upper back look wider.",
   how:["Lie face down with your forehead on a folded towel.","Reach your arms overhead in a Y, thumbs pointing up.","Squeeze your shoulder blades down and back and lift your arms a few inches off the floor.","Hold 2 seconds, then lower slowly."],
@@ -335,25 +356,25 @@ const PROGRAM={
   how:["Forearms on the floor, elbows under your shoulders.","Step your feet back so your body is straight from head to heels.","Squeeze your glutes and brace like you're about to get punched.","Hold for the timer, breathing steadily."],
   tips:["Hips level: not up in the air, not sagging.","Can't finish: drop to your knees for the rest of the time.","Look at the floor just ahead of your hands."],
   ease:"Drop to your knees, or put your forearms on the box. Back aches: squeeze your glutes harder and shorten the hold."},
- {sec:P2,name:'Box squat',r:30,t:['10','12','15','20'],
+ {sec:P2,name:'Box squat',rp:{n:[10,12,15,20],tp:3.5},r:30,t:['10','12','15','20'],
   cue:"Feet shoulder-width. Sit back until you touch the 18-inch box, then stand.",
   why:"Builds legs and glutes for climbing and getting up off the ground. The box sets a depth your knees and hips can handle.",
   how:["Stand in front of the box, feet shoulder-width, toes slightly out.","Push your hips back and bend your knees until your butt touches the box.","Touch it, don't flop down.","Drive through your whole foot to stand tall."],
   tips:["Knees follow your toes; don't let them cave in.","Arms straight out front help your balance.","Too easy: pause 2 seconds on the box, or hold a dumbbell at your chest."],
   ease:"Sit to a higher seat, like a chair, and do fewer reps. Knee hurts: push your hips back more so your shins stay more upright."},
- {sec:P2,name:'Box step-up',r:45,t:['8 per leg','10 per leg','12 per leg','15 per leg'],
+ {sec:P2,name:'Box step-up',rp:{n:[8,10,12,15],tp:4,sd:'each',lb:['Right leg','Left leg']},r:45,t:['8 per leg','10 per leg','12 per leg','15 per leg'],
   cue:"Whole foot on the box, drive through the heel. Step down backward slowly. A hand on the wall is fine.",
   why:"Single-leg strength for climbing. It's the closest thing in your space to hiking uphill.",
   how:["Face the box and put your whole right foot on it.","Lean forward a little and push through your right heel to stand up on top.","Bring your left foot up.","Step down backward slowly, left foot then right. Do all reps on one leg, then switch."],
   tips:["The top leg does the work; don't bounce off the bottom foot.","A hand on the wall is fine.","Knee hurts: open Something hurts? for the easier version."],
   ease:"Go slower with a hand on the wall and do fewer reps. If your knee still hurts, swap tonight's step-ups for 2 extra sets of glute bridges."},
- {sec:P2,name:'One-arm dumbbell row',r:45,t:['25 lb × 10 per side','25 lb × 12 per side','30 lb × 10 per side','30 lb × 12 per side'],
+ {sec:P2,name:'One-arm dumbbell row',rp:{n:[10,12,10,12],tp:3,sd:'each',sw:8,lb:['Right arm','Left arm']},r:45,t:['25 lb × 10 per side','25 lb × 12 per side','30 lb × 10 per side','30 lb × 12 per side'],
   cue:"Hand on the box, flat back. Pull your elbow toward your hip.",
   why:"Builds your upper back and lats, which hold your shoulders back under a pack and give your back width.",
   how:["Left hand and left knee on the box, right foot on the floor.","Back flat, dumbbell hanging under your right shoulder.","Pull the dumbbell toward your hip, elbow close to your side.","Lower all the way down. Do all reps, then switch sides."],
   tips:["Pull with your back, not your arm.","Squeeze your shoulder blade at the top.","Don't twist your body to swing the weight up."],
   ease:"Use a lighter dumbbell. Back aches: put more weight on the hand on the box and keep your back flat."},
- {sec:P2,name:'Seated dumbbell shoulder press',q:'seated dumbbell shoulder press',r:45,t:['15 lb × 10','15 lb × 12','20 lb × 10','20 lb × 12'],
+ {sec:P2,name:'Seated dumbbell shoulder press',rp:{n:[10,12,10,12],tp:3},q:'seated dumbbell shoulder press',r:45,t:['15 lb × 10','15 lb × 12','20 lb × 10','20 lb × 12'],
   cue:"Sit tall on the box, ribs down. Press straight up without leaning back. Check the ceiling with empty hands first.",
   why:"Builds your shoulders, the biggest piece of the shirt-off look that was missing, plus your triceps and upper chest. Strong shoulders make it easier to lift and hold things up high, from a quarter onto a meat pole to your wife. Sitting keeps your lower back out of it.",
   how:["First time: sit on the box and raise your empty fists straight up to make sure they clear the ceiling. If they don't, sit on the floor with your back against the wall instead.","Sit tall, feet flat and wide, dumbbells at shoulder height beside your face, palms forward or facing each other.","Breathe out and press straight up until your arms are straight.","Lower slowly back to shoulder height."],
@@ -383,13 +404,13 @@ const PROGRAM={
   how:["Back flat against the wall, feet about two feet out and shoulder-width apart.","Slide down until your thighs are about halfway to parallel.","Hold for the timer, then stand and rest 10 seconds.","Do 3 holds."],
   tips:["Knees over your ankles, not past your toes.","Knees hurt: slide up higher.","Keep your hands off your thighs."],
   ease:"Slide up higher and shorten each hold. Pain around the kneecap: walk your feet farther from the wall."},
- {sec:P2,name:'Standing calf raise',r:15,t:['15','20','25','30'],
+ {sec:P2,name:'Standing calf raise',rp:{n:[15,20,25,30],tp:3},r:15,t:['15','20','25','30'],
   cue:"All the way up onto the balls of your feet, then lower slowly.",
   why:"Strong calves and Achilles carry you up steep ground and through long days on your feet.",
   how:["Stand flat on the floor, feet hip-width, a hand on the wall.","Rise up as high as you can.","Pause one second at the top.","Lower slowly all the way down."],
   tips:["Slow on the way down does the most good.","Harder: one leg at a time."],
   ease:"Smaller range and slower, both feet, hand on the wall."},
- {sec:P2,name:'Tibialis raise',r:30,t:['15','20','25','30'],
+ {sec:P2,name:'Tibialis raise',rp:{n:[15,20,25,30],tp:2},r:30,t:['15','20','25','30'],
   cue:"Back on the wall, feet a little forward, heels down. Lift your toes toward your shins.",
   why:"Strengthens your shins, which take a beating on downhills and help protect your knees and ankles.",
   how:["Lean your back against the wall, feet about a foot out.","Keep your heels down and legs straight.","Lift your toes toward your shins as high as you can.","Lower slowly and repeat."],
@@ -401,25 +422,25 @@ const PROGRAM={
   how:["Face the box.","Step up right, up left, down right, down left, in a steady rhythm.","Keep going for the whole work interval.","During the easy 30 seconds, march in place. Don't stop moving."],
   tips:["Pace: you can still talk in short sentences.","With your watch connected, aim for Zone 2 to 3.","Switch your lead leg each round.","Knees complain: switch to high-knee marching in place for the rest of the round."],
   ease:"Switch to high-knee marching in place for the rest of the round. Can't talk at all: slow down."},
- {sec:AR,name:'Dumbbell curl',r:30,t:['15 lb × 10','15 lb × 10','20 lb × 10','20 lb × 10'],
+ {sec:AR,name:'Dumbbell curl',rp:{n:10,tp:3.5},r:30,t:['15 lb × 10','15 lb × 10','20 lb × 10','20 lb × 10'],
   cue:"Palms up, elbows at your sides, no swinging.",
   why:"Builds the front of your upper arm, for carrying and for the look.",
   how:["Stand tall, dumbbells at your sides, palms facing forward.","Curl them up, keeping your elbows pinned to your sides.","Squeeze at the top.","Lower over 2 to 3 seconds."],
   tips:["No swinging. If you have to swing, the weight is too heavy.","Full stretch at the bottom of every rep."],
   ease:"Use 5 lb lighter. Elbow hurts: switch to the hammer grip."},
- {sec:AR,name:'Hammer curl',r:30,t:['15 lb × 10','15 lb × 10','20 lb × 10','20 lb × 10'],
+ {sec:AR,name:'Hammer curl',rp:{n:10,tp:3.5},r:30,t:['15 lb × 10','15 lb × 10','20 lb × 10','20 lb × 10'],
   cue:"Palms facing each other, lower slowly.",
   why:"Works your biceps and the muscle underneath them plus your forearms: arm thickness and grip.",
   how:["Stand tall, dumbbells at your sides, palms facing each other.","Curl them up, elbows pinned.","Squeeze at the top.","Lower slowly."],
   tips:["Keep your wrists straight.","Alternating arms is fine."],
   ease:"Use 5 lb lighter, or alternate arms."},
- {sec:AR,name:'Tricep kickback',r:30,t:['10 lb × 10 per arm','10 lb × 10 per arm','15 lb × 10 per arm','15 lb × 10 per arm'],
+ {sec:AR,name:'Tricep kickback',rp:{n:10,tp:3,sd:'each',sw:8,lb:['Right arm','Left arm']},r:30,t:['10 lb × 10 per arm','10 lb × 10 per arm','15 lb × 10 per arm','15 lb × 10 per arm'],
   cue:"Hinge forward, upper arm still. Straighten the elbow and squeeze.",
   why:"Your triceps make up most of your upper arm, so they're what makes arms look bigger.",
   how:["Left hand and knee on the box, back flat.","Right upper arm against your side, parallel to the floor, elbow bent.","Straighten your elbow until your arm is straight back.","Squeeze, then lower slowly. Do all reps, then switch."],
   tips:["Only your forearm moves; your upper arm stays put.","Light with a hard squeeze beats heavy and swinging."],
   ease:"Use a lighter dumbbell and a smaller range."},
- {sec:AR,name:'Lateral raise',r:0,t:['10 lb × 10','10 lb × 10','10 lb × 12','10 lb × 12'],
+ {sec:AR,name:'Lateral raise',rp:{n:[10,10,12,12],tp:3.5},r:0,t:['10 lb × 10','10 lb × 10','10 lb × 12','10 lb × 12'],
   cue:"Raise out to shoulder height with a slight bend in the elbows.",
   why:"Builds the sides of your shoulders, which make your shoulders look wider.",
   how:["Stand tall, dumbbells at your sides.","With a slight bend in your elbows, raise them out to the sides.","Stop at shoulder height.","Lower slowly over 2 to 3 seconds."],
@@ -474,7 +495,7 @@ function dateline(){
   $('dateline').textContent=t;
 }
 function segs(m){
-  if(m.k==='seq'){const a=m.seq.map(x=>({l:x[0],s:x[1],ci:x[2],r:x[3]?1:0}));for(let i=1;i<=(m.pf||0);i++){a.push({l:'Squeeze and lift · '+i+' of '+m.pf,s:3,ci:3,qt:1});a.push({l:'Relax',s:3,ci:3,qt:1,r:1})}return a}
+  if(m.k==='seq'){const a=m.seq.map(x=>({l:x[0],s:x[1],ci:x[2],r:x[3]?1:0,n:x[4]||0}));for(let i=1;i<=(m.pf||0);i++){a.push({l:'Squeeze and lift · '+i+' of '+m.pf,v:(i===1?'Squeeze and lift. ':'Squeeze. ')+(i===m.pf?'Last one':i),s:3,ci:3,qt:1});a.push({l:'Relax',v:'Relax',s:3,ci:3,qt:1,r:1})}return a}
   if(!m.s)return null;const s=m.s[wk()-1];
   if(m.k==='feet')return[{l:'Stand on your right foot',s},{l:'Switch feet',s:5,r:1},{l:'Stand on your left foot',s}];
   if(m.k==='hands')return[{l:'Right hand',s},{l:'Switch hands',s:5,r:1},{l:'Left hand',s}];
@@ -521,6 +542,45 @@ function paintTotal(){
 setInterval(paintTotal,1000);
 $('totBtn').addEventListener('click',()=>{unlock();day.totOn?pauseTotal():startTotal()});
 
+
+/* ---- voice coach: says each move, counts reps at a steady pace, calls out timed parts (Web Speech, the phone's own voice) ---- */
+const VC=Object.assign({on:true,count:true,auto:true,pace:1},ls.get('voice',{}));
+const vSave=()=>ls.set('voice',VC);
+const canTalk=()=>'speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
+let vVoice=null;
+function pickVoice(){try{const vs=speechSynthesis.getVoices();vVoice=vs.find(v=>/^en[-_]US/i.test(v.lang)&&v.localService)||vs.find(v=>/^en/i.test(v.lang)&&v.localService)||vs.find(v=>/^en/i.test(v.lang))||null}catch(e){}}
+if(canTalk()){pickVoice();try{speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}}
+try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){} /* mix the beeps with music instead of pausing it, where supported */
+function sayable(t){
+  return String(t).replace(/(\d+) × (\d+) s\b/g,'$1 holds of $2 seconds').replace(/(\d+) × 1 min\b/g,'$1 rounds of 1 minute').replace(/(\d+) × (\d+) min\b/g,'$1 rounds of $2 minutes')
+   .replace(/(\d+) lb × (\d+)/g,'$1 pounds, $2 reps').replace(/(\d+) lb\b/g,'$1 pounds').replace(/(\d+) s\b/g,'$1 seconds').replace(/(\d+) min\b/g,'$1 minutes')
+   .replace(/ × /g,' by ').replace(/ · /g,', ').replace(/½/g,' and a half').replace(/(\d)–(\d)/g,'$1 to $2');
+}
+function say(t,queue){
+  if(!VC.on||!canTalk()||!t)return;
+  try{
+    const u=new SpeechSynthesisUtterance(sayable(t));u.lang='en-US';if(vVoice)u.voice=vVoice;u.rate=1.05;
+    if(!queue&&(speechSynthesis.speaking||speechSynthesis.pending)){speechSynthesis.cancel();setTimeout(()=>speechSynthesis.speak(u),60)}
+    else speechSynthesis.speak(u);
+  }catch(e){}
+}
+const hush=()=>{try{canTalk()&&speechSynthesis.cancel()}catch(e){}};
+const tgt=m=>m.t[wk()-1];
+function repPlan(m){
+  const R=m.rp;if(!R)return null;const w=wk()-1,pick=x=>Array.isArray(x)?x[w]:x;
+  return{n:pick(R.n),tp:pick(R.tp)*1000*VC.pace,sd:pick(R.sd)||'',sw:(R.sw||6)*1000,lb:R.lb||['Right side','Left side']};
+}
+/* the rep count for a move as a list of timed events on the move's own clock (so Pause stops the count) */
+function buildSched(m,ann){
+  const P=repPlan(m);if(!P)return null;
+  const ev=[{t:0,say:ann?'Go':nm(m)+'. '+tgt(m)+'. Go',l:P.sd==='each'?P.lb[0]:'Go'}],step=P.sd==='alt'?P.tp*2:P.tp;
+  const run=(t0,side,last)=>{for(let i=1;i<=P.n;i++)ev.push({t:t0+i*step,say:String(i),n:1,l:(side?side+' · ':'')+'Rep '+i+' of '+P.n+(P.sd==='alt'?' each side':'')});return t0+P.n*step};
+  let end=run(ann?1500:4500,P.sd==='each'?P.lb[0]:'');
+  if(P.sd==='each'){ev.push({t:end+500,say:'Switch. '+P.lb[1],l:'Switch · '+P.lb[1]});ev.push({t:end+P.sw,say:'Go',l:P.lb[1]});end=run(end+P.sw,P.lb[1])}
+  ev.push({t:end+600,say:VC.auto?'Done':'Done. Tap Done when you are ready',l:'Done',end:1});
+  return ev;
+}
+
 /* ---- move timer: counts down for timed moves, counts up for rep moves; rest counts down between moves ---- */
 let T={mode:'idle',g:null,i:0,end:0,left:0,run:false,id:0,lastS:-1,up0:0,upAcc:0};
 function clearT(){clearInterval(T.id);T.run=false}
@@ -559,16 +619,27 @@ function renderCard(){
   $('skipRow').hidden=!(m.sec===PROGRAM.optional&&M.slice(day.cur).some(x=>x.sec!==PROGRAM.optional));
 }
 function renderNow(){renderCard();prepMove(false)}
-function prepMove(autoUp){
+function prepMove(autoUp,ann){
   clearT();const m=M[day.cur];
-  T.g=segs(m);T.i=0;T.lastS=-1;T.upAcc=0;
+  T.g=segs(m);T.i=0;T.lastS=-1;T.upAcc=0;T.sch=null;T.ev=0;T.ann=!!ann;T.fresh=true;T.half=0;T.ten=0;T.rc=0;
   $('tAdd').hidden=true;$('tAlt').textContent='Reset';
-  if(T.g){T.mode='down';T.left=T.g[0].s*1000;$('tBarWrap').hidden=false;paintDown(T.left);prim('Start timer')}
+  if(T.g){T.mode='down';T.left=T.g[0].s*1000;$('tBarWrap').hidden=false;paintDown(T.left);prim('Start timer');if(autoUp&&VC.on)startDown()}
   else{T.mode='up';$('tBarWrap').hidden=true;$('timer').classList.remove('rest');$('tSeg').textContent='Time on this move';paintUp();prim('Start');if(autoUp)startUp()}
 }
 const upMs=()=>T.upAcc+(T.run&&T.mode==='up'?Date.now()-T.up0:0);
-function paintUp(){$('tClock').textContent=fmt(Math.floor(upMs()/1000))}
-function startUp(){T.up0=Date.now();T.run=true;prim('Pause');T.id=setInterval(paintUp,250);paintUp();wake()}
+function paintUp(){
+  const ms=upMs();$('tClock').textContent=fmt(Math.floor(ms/1000));
+  const S=T.sch;if(!S||!T.run)return;
+  while(T.ev<S.length&&S[T.ev].t<=ms){
+    const e=S[T.ev++];if(e.l)$('tSeg').textContent=e.l;say(e.say,!e.n&&!e.end);
+    if(e.end&&VC.auto)setTimeout(()=>{if(T.mode==='up'&&T.sch===S&&T.run)finishMove(Math.round(upMs()/1000))},900);
+  }
+}
+function startUp(){
+  const m=M[day.cur];
+  if(!T.sch&&T.upAcc===0&&VC.on){if(VC.count)T.sch=buildSched(m,T.ann);if(!T.sch)say(T.ann?'Go':nm(m)+'. '+tgt(m))}
+  T.up0=Date.now();T.run=true;prim('Pause');T.id=setInterval(paintUp,250);paintUp();wake()
+}
 function paintDown(ms){
   const sg=T.g[T.i],cm=M[day.cur];
   if(T.mode!=='rest'&&cm.k==='seq'&&sg.ci!=null&&sg.ci!==FCI)figClip(cm,sg.ci);
@@ -576,35 +647,46 @@ function paintDown(ms){
   $('timer').classList.toggle('rest',!!sg.r);
   $('tBar').style.width=Math.min(100,100*(1-ms/(sg.s*1000)))+'%';
 }
-function startDown(){T.end=Date.now()+T.left;T.run=true;prim('Pause');T.id=setInterval(tickDown,200);wake()}
+function segSay(sg){return sg.v||sg.l}
+function startDown(){
+  if(T.fresh&&T.mode!=='rest'){const m=M[day.cur],sg=T.g[0];say(T.ann?segSay(sg)+'. Go':nm(m)+'. '+segSay(sg)+'. Go')}
+  T.fresh=false;T.end=Date.now()+T.left;T.run=true;prim('Pause');T.id=setInterval(tickDown,200);wake()
+}
+function voiceTick(ms){
+  const sg=T.g[T.i];if(!sg||!VC.on)return;const len=sg.s*1000;
+  if(!sg.r&&!sg.n&&sg.s>=40&&!T.half&&ms<=len/2&&ms>10500){T.half=1;say('Halfway')}
+  if(!sg.n&&sg.s>=25&&!T.ten&&ms<=10000&&ms>8000){T.ten=1;say('Ten seconds')}
+  if(sg.n&&VC.count){const iv=len/sg.n,c=Math.min(sg.n,Math.floor((len-ms+iv*0.3)/iv));if(c>T.rc){T.rc=c;say(String(c))}}
+}
 function tickDown(){
   let ms=T.end-Date.now();const s=Math.ceil(ms/1000),qt=T.g[T.i]&&T.g[T.i].qt;
   if(s!==T.lastS&&s<=3&&s>0&&!qt)beep(660,.09);T.lastS=s;
   if(ms<=0){
     if(qt)beep(520,.07);else{beep(990,.35);buzz()}
-    if(T.mode==='rest'){prepMove(true);return}
+    if(T.mode==='rest'){prepMove(true,true);return}
     T.i++;
-    if(T.i<T.g.length){T.left=T.g[T.i].s*1000;T.end=Date.now()+T.left;ms=T.left;T.lastS=-1}
+    if(T.i<T.g.length){T.left=T.g[T.i].s*1000;T.end=Date.now()+T.left;ms=T.left;T.lastS=-1;T.half=0;T.ten=0;T.rc=0;say(segSay(T.g[T.i]))}
     else{clearT();finishMove(T.g.filter(x=>!x.r||M[day.cur].k==='int').reduce((a,x)=>a+x.s,0));return}
   }
-  paintDown(ms);
+  voiceTick(ms);paintDown(ms);
 }
-function startRest(sec){
-  clearT();T.mode='rest';T.g=[{l:'Rest · get ready',s:sec,r:1}];T.i=0;T.left=sec*1000;T.lastS=-1;
+function startRest(sec,quick){
+  const nx=M[day.cur];say((quick?'':'Rest '+sec+' seconds. ')+'Next: '+nm(nx)+', '+tgt(nx)+'.');
+  clearT();T.mode='rest';T.half=0;T.ten=0;T.rc=0;T.g=[{l:'Rest · get ready',s:sec,r:1}];T.i=0;T.left=sec*1000;T.lastS=-1;
   $('tBarWrap').hidden=false;$('tAdd').hidden=false;$('tAlt').textContent='Skip rest';paintDown(T.left);startDown();
 }
 function finishMove(sec){
   if(sec)day.times[day.cur]=sec;
   markDone(day.cur,true);
   const rest=M[day.cur].r||0;
-  if(day.cur<M.length-1){day.cur++;save();renderList();renderCard();rest?startRest(rest):prepMove(true)}
-  else{clearT();T.mode='idle';$('tBarWrap').hidden=true;$('tAdd').hidden=true;$('timer').classList.remove('rest');$('tSeg').textContent='All done · tap Finish tonight';$('tClock').textContent=fmt(Math.floor(totMs()/1000));prim('Start');$('fin').scrollIntoView({behavior:'smooth',block:'center'})}
+  if(day.cur<M.length-1){day.cur++;save();renderList();renderCard();rest?startRest(rest):VC.on?startRest(6,1):prepMove(true)}
+  else{clearT();T.mode='idle';$('tBarWrap').hidden=true;$('tAdd').hidden=true;$('timer').classList.remove('rest');$('tSeg').textContent='All done · tap Finish tonight';say('That was the last move. Tap Finish tonight, then grab your protein shake.');$('tClock').textContent=fmt(Math.floor(totMs()/1000));prim('Start');$('fin').scrollIntoView({behavior:'smooth',block:'center'})}
 }
 $('tStart').addEventListener('click',()=>{
   autoWatch();unlock();startTotal();
   if(T.mode==='idle')prepMove(false);
-  if(T.mode==='up'){if(T.run){T.upAcc=upMs();clearT();prim('Resume')}else startUp();return}
-  if(T.run){T.left=T.end-Date.now();clearT();prim('Resume');return}
+  if(T.mode==='up'){if(T.run){T.upAcc=upMs();clearT();prim('Resume');hush()}else startUp();return}
+  if(T.run){T.left=T.end-Date.now();clearT();prim('Resume');hush();return}
   if(T.left<=0)prepMove(false);
   startDown();
 });
@@ -845,6 +927,27 @@ document.addEventListener('visibilitychange',()=>{
   if(ds(new Date())!==TODAY&&(!day.totOn||Date.now()-hidAt>2*3600e3))location.reload();
 });
 
+
+/* voice coach settings */
+function paintVoice(){
+  $('vOn').checked=VC.on;$('vCount').checked=VC.count;$('vAuto').checked=VC.auto;
+  $('vBtn').textContent=VC.on?'Voice on':'Voice off';$('vBtn').setAttribute('aria-pressed',VC.on);
+  document.querySelectorAll('#vPace button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===VC.pace));
+  $('vCount').disabled=$('vAuto').disabled=!VC.on;
+  if(!canTalk())$('vMsg').textContent="This browser can't speak. Open Ridgeline from Chrome on your phone.";
+}
+$('vOn').addEventListener('change',()=>{VC.on=$('vOn').checked;if(!VC.on)hush();vSave();paintVoice()});
+$('vCount').addEventListener('change',()=>{VC.count=$('vCount').checked;vSave()});
+$('vAuto').addEventListener('change',()=>{VC.auto=$('vAuto').checked;vSave()});
+$('vPace').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;VC.pace=+b.dataset.v;vSave();paintVoice()});
+$('vBtn').addEventListener('click',()=>{VC.on=!VC.on;if(!VC.on)hush();vSave();paintVoice()});
+$('vTest').addEventListener('click',()=>{
+  unlock();if(!VC.on){VC.on=true;vSave();paintVoice()}
+  if(!canTalk()){$('vMsg').textContent="This browser can't speak. Open Ridgeline from Chrome on your phone.";return}
+  say('Voice coach ready. Push-up, 10 total. Go.');const step=3000*VC.pace;[1,2,3].forEach(i=>setTimeout(()=>say(String(i),1),2600+i*step));
+  $('vMsg').textContent="Can't hear it? Turn up the media volume, and check Settings > System > Languages > Text-to-speech output on your phone.";
+});
+paintVoice();
 const first=M.findIndex((m,i)=>!day.done.includes(i));
 if(day.cur==null||day.cur>=M.length||day.done.includes(day.cur))day.cur=first<0?0:first;
 renderWeeks();renderList();renderNow();
