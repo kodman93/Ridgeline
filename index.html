@@ -104,6 +104,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 .tot b{font:600 24px/1 "Barlow Condensed",sans-serif;color:#f2f7f3;font-variant-numeric:tabular-nums}
 .tot button{min-height:40px;font-size:14px}
 .tot .tbtns{margin-left:auto;display:flex;gap:8px}
+.timer.paused .tclock{opacity:.45}
+.timer.paused .tseg{color:var(--blaze)}
 .bd{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:12px}
 .bd summary{cursor:pointer;font-weight:600}
 .bd ol{margin:8px 0 0;padding-left:20px}
@@ -202,11 +204,12 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
     <label><input type="checkbox" id="vOn"> Talk me through the workout</label>
     <label><input type="checkbox" id="vCount"> Count my reps out loud</label>
     <label><input type="checkbox" id="vAuto"> Go to the next move by itself after the last rep</label>
+    <label><input type="checkbox" id="vDuck"> Turn my music down while the coach talks</label>
     <div class="ask"><span>Rep pace</span><div class="chips" id="vPace"><button type="button" data-v="1.25" aria-pressed="false">Slower</button><button type="button" data-v="1" aria-pressed="false">Normal</button><button type="button" data-v="0.8" aria-pressed="false">Faster</button></div></div>
     <div class="btns" style="margin-top:12px"><button class="go" id="vTest">Test the voice</button></div>
     <p class="msg" id="vMsg"></p>
     <details class="bd"><summary>Using it with YouTube Music</summary><div>
-      <ol><li>Start your playlist in YouTube Music first.</li><li>Open Ridgeline and leave it on the screen. The screen stays on while a timer runs.</li><li>Don't switch apps mid-workout: Chrome pauses Ridgeline in the background, so the voice and timers stop. Skip songs from the music controls in your notification shade instead.</li><li>The voice plays at your media volume, the same as the music. Try Test the voice with your playlist going; if the voice gets buried, tell Claude.</li><li>Tap Pause any time you need longer; the count waits for you.</li></ol>
+      <ol><li>Start your playlist in YouTube Music first.</li><li>Open Ridgeline and leave it on the screen. The screen stays on while a timer runs.</li><li>Don't switch apps mid-workout: Chrome pauses Ridgeline in the background, so the voice and timers stop. Skip songs from the music controls in your notification shade instead.</li><li>Each time the coach talks, your music dips and comes back (keep Turn my music down checked). Try Test the voice with your playlist going.</li><li>Need a drink or the bathroom? Tap Pause. It stops the timer, the count and the workout total; Resume picks up where you left off.</li></ol>
     </div></details>
   </div>
   <div class="box">
@@ -537,14 +540,14 @@ function startTotal(){if(!day.totOn){day.totOn=Date.now();save();paintTotal()}}
 function pauseTotal(){if(day.totOn){day.tot=totMs();day.totOn=0;save();paintTotal()}}
 function paintTotal(){
   const t=fmt(Math.floor(totMs()/1000));$('sess').textContent=t;$('tTot').textContent=t;
-  $('totBtn').textContent=day.totOn?'Pause total':(day.tot?'Resume total':'Start total');
+  $('totBtn').textContent=day.totOn?'Pause':(day.tot?'Resume':'Start total');
 }
 setInterval(paintTotal,1000);
-$('totBtn').addEventListener('click',()=>{unlock();day.totOn?pauseTotal():startTotal()});
+$('totBtn').addEventListener('click',()=>{unlock();if(day.totOn)pauseAll();else if(T.paused)$('tStart').click();else startTotal()});
 
 
 /* ---- voice coach: says each move, counts reps at a steady pace, calls out timed parts (Web Speech, the phone's own voice) ---- */
-const VC=Object.assign({on:true,count:true,auto:true,pace:1},ls.get('voice',{}));
+const VC=Object.assign({on:true,count:true,auto:true,pace:1,duck:true},ls.get('voice',{}));
 const vSave=()=>ls.set('voice',VC);
 const canTalk=()=>'speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
 let vVoice=null;
@@ -556,12 +559,31 @@ function sayable(t){
    .replace(/(\d+) lb × (\d+)/g,'$1 pounds, $2 reps').replace(/(\d+) lb\b/g,'$1 pounds').replace(/(\d+) s\b/g,'$1 seconds').replace(/(\d+) min\b/g,'$1 minutes')
    .replace(/ × /g,' by ').replace(/ · /g,', ').replace(/½/g,' and a half').replace(/(\d)–(\d)/g,'$1 to $2');
 }
+/* Chrome on Android lowers other apps' audio (YouTube Music) while a page plays a clip only a few seconds long.
+   So each time the coach talks, a near-silent clip about as long as the words plays underneath it. */
+function wavURL(sec){
+  const sr=8000,n=Math.round(sr*sec),b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,x)=>{for(let i=0;i<x.length;i++)v.setUint8(o+i,x.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++)v.setInt16(44+i*2,i&1?1:-1,true); /* far too quiet to hear */
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));
+}
+let DK=null;
+function duck(text){
+  if(!VC.duck)return false;
+  try{
+    if(!DK)DK=[1,2,3,4,4.8].map(s=>{const a=new Audio(wavURL(s));a.preload='auto';return{s,a}});
+    const est=0.6+text.length/13,d=DK.find(x=>x.s>=est)||DK[DK.length-1];
+    d.a.currentTime=0;const pr=d.a.play();if(pr&&pr.catch)pr.catch(()=>{});return true;
+  }catch(e){return false}
+}
 function say(t,queue){
   if(!VC.on||!canTalk()||!t)return;
   try{
-    const u=new SpeechSynthesisUtterance(sayable(t));u.lang='en-US';if(vVoice)u.voice=vVoice;u.rate=1.05;
-    if(!queue&&(speechSynthesis.speaking||speechSynthesis.pending)){speechSynthesis.cancel();setTimeout(()=>speechSynthesis.speak(u),60)}
-    else speechSynthesis.speak(u);
+    const txt=sayable(t),u=new SpeechSynthesisUtterance(txt);u.lang='en-US';if(vVoice)u.voice=vVoice;u.rate=1.05;
+    const busy=!queue&&(speechSynthesis.speaking||speechSynthesis.pending);if(busy)speechSynthesis.cancel();
+    const lag=(duck(txt)?180:0)+(busy?60:0);
+    lag?setTimeout(()=>speechSynthesis.speak(u),lag):speechSynthesis.speak(u);
   }catch(e){}
 }
 const hush=()=>{try{canTalk()&&speechSynthesis.cancel()}catch(e){}};
@@ -578,6 +600,7 @@ function buildSched(m,ann){
   let end=run(ann?1500:4500,P.sd==='each'?P.lb[0]:'');
   if(P.sd==='each'){ev.push({t:end+500,say:'Switch. '+P.lb[1],l:'Switch · '+P.lb[1]});ev.push({t:end+P.sw,say:'Go',l:P.lb[1]});end=run(end+P.sw,P.lb[1])}
   ev.push({t:end+600,say:VC.auto?'Done':'Done. Tap Done when you are ready',l:'Done',end:1});
+  if(VC.auto)ev.push({t:end+1500,fin:1}); /* on the move's clock, so a Pause right at the end still moves on after Resume */
   return ev;
 }
 
@@ -621,7 +644,8 @@ function renderCard(){
 function renderNow(){renderCard();prepMove(false)}
 function prepMove(autoUp,ann){
   clearT();const m=M[day.cur];
-  T.g=segs(m);T.i=0;T.lastS=-1;T.upAcc=0;T.sch=null;T.ev=0;T.ann=!!ann;T.fresh=true;T.half=0;T.ten=0;T.rc=0;
+  T.g=segs(m);T.i=0;T.lastS=-1;T.upAcc=0;T.sch=null;T.ev=0;T.ann=!!ann;T.fresh=true;T.half=0;T.ten=0;T.rc=0;T.lastLbl='';
+  if(T.paused){T.paused=false;$('timer').classList.remove('paused')}
   $('tAdd').hidden=true;$('tAlt').textContent='Reset';
   if(T.g){T.mode='down';T.left=T.g[0].s*1000;$('tBarWrap').hidden=false;paintDown(T.left);prim('Start timer');if(autoUp&&VC.on)startDown()}
   else{T.mode='up';$('tBarWrap').hidden=true;$('timer').classList.remove('rest');$('tSeg').textContent='Time on this move';paintUp();prim('Start');if(autoUp)startUp()}
@@ -631,8 +655,9 @@ function paintUp(){
   const ms=upMs();$('tClock').textContent=fmt(Math.floor(ms/1000));
   const S=T.sch;if(!S||!T.run)return;
   while(T.ev<S.length&&S[T.ev].t<=ms){
-    const e=S[T.ev++];if(e.l)$('tSeg').textContent=e.l;say(e.say,!e.n&&!e.end);
-    if(e.end&&VC.auto)setTimeout(()=>{if(T.mode==='up'&&T.sch===S&&T.run)finishMove(Math.round(upMs()/1000))},900);
+    const e=S[T.ev++];
+    if(e.fin){finishMove(Math.round(ms/1000));return}
+    if(e.l){$('tSeg').textContent=e.l;T.lastLbl=e.l}say(e.say,!e.n&&!e.end);
   }
 }
 function startUp(){
@@ -682,15 +707,27 @@ function finishMove(sec){
   if(day.cur<M.length-1){day.cur++;save();renderList();renderCard();rest?startRest(rest):VC.on?startRest(6,1):prepMove(true)}
   else{clearT();T.mode='idle';$('tBarWrap').hidden=true;$('tAdd').hidden=true;$('timer').classList.remove('rest');$('tSeg').textContent='All done · tap Finish tonight';say('That was the last move. Tap Finish tonight, then grab your protein shake.');$('tClock').textContent=fmt(Math.floor(totMs()/1000));prim('Start');$('fin').scrollIntoView({behavior:'smooth',block:'center'})}
 }
+/* Pause stops everything: the move or rest timer, the rep count, the workout total and heart-rate logging. Resume picks up where it stopped. */
+function pauseAll(){
+  if(T.run){if(T.mode==='up')T.upAcc=upMs();else T.left=T.end-Date.now();clearT();prim('Resume')}
+  pauseTotal();T.paused=true;
+  $('timer').classList.add('paused');$('tSeg').textContent='Paused · tap Resume when you’re ready';
+  say('Paused');
+}
 $('tStart').addEventListener('click',()=>{
-  autoWatch();unlock();startTotal();
+  autoWatch();unlock();
+  if(T.run){pauseAll();return}
+  const back=T.paused;T.paused=false;$('timer').classList.remove('paused');startTotal();
   if(T.mode==='idle')prepMove(false);
-  if(T.mode==='up'){if(T.run){T.upAcc=upMs();clearT();prim('Resume');hush()}else startUp();return}
-  if(T.run){T.left=T.end-Date.now();clearT();prim('Resume');hush();return}
+  if(T.mode==='up'){if(back&&T.upAcc>0){$('tSeg').textContent=T.lastLbl||'Time on this move';say('Resuming')}startUp();return}
   if(T.left<=0)prepMove(false);
+  if(back&&T.mode==='rest'){const nx=M[day.cur];say('Resuming. Next: '+nm(nx)+', '+tgt(nx)+'.')}
+  else if(back&&!T.fresh)say('Resuming');
   startDown();
 });
-$('tAlt').addEventListener('click',()=>{if(T.mode==='rest')prepMove(true);else prepMove(false)});
+$('tAlt').addEventListener('click',()=>{
+  if(T.mode==='rest'){unlock();T.paused=false;$('timer').classList.remove('paused');startTotal();prepMove(true,true)}else prepMove(false);
+});
 $('tAdd').addEventListener('click',()=>{if(T.mode!=='rest')return;T.g[0].s+=15;if(T.run)T.end+=15000;else T.left+=15000;paintDown(T.run?T.end-Date.now():T.left)});
 
 let ac=null,wl=null;
@@ -930,22 +967,23 @@ document.addEventListener('visibilitychange',()=>{
 
 /* voice coach settings */
 function paintVoice(){
-  $('vOn').checked=VC.on;$('vCount').checked=VC.count;$('vAuto').checked=VC.auto;
+  $('vOn').checked=VC.on;$('vCount').checked=VC.count;$('vAuto').checked=VC.auto;$('vDuck').checked=VC.duck;
   $('vBtn').textContent=VC.on?'Voice on':'Voice off';$('vBtn').setAttribute('aria-pressed',VC.on);
   document.querySelectorAll('#vPace button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===VC.pace));
-  $('vCount').disabled=$('vAuto').disabled=!VC.on;
+  $('vCount').disabled=$('vAuto').disabled=$('vDuck').disabled=!VC.on;
   if(!canTalk())$('vMsg').textContent="This browser can't speak. Open Ridgeline from Chrome on your phone.";
 }
 $('vOn').addEventListener('change',()=>{VC.on=$('vOn').checked;if(!VC.on)hush();vSave();paintVoice()});
 $('vCount').addEventListener('change',()=>{VC.count=$('vCount').checked;vSave()});
 $('vAuto').addEventListener('change',()=>{VC.auto=$('vAuto').checked;vSave()});
+$('vDuck').addEventListener('change',()=>{VC.duck=$('vDuck').checked;vSave()});
 $('vPace').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;VC.pace=+b.dataset.v;vSave();paintVoice()});
 $('vBtn').addEventListener('click',()=>{VC.on=!VC.on;if(!VC.on)hush();vSave();paintVoice()});
 $('vTest').addEventListener('click',()=>{
   unlock();if(!VC.on){VC.on=true;vSave();paintVoice()}
   if(!canTalk()){$('vMsg').textContent="This browser can't speak. Open Ridgeline from Chrome on your phone.";return}
   say('Voice coach ready. Push-up, 10 total. Go.');const step=3000*VC.pace;[1,2,3].forEach(i=>setTimeout(()=>say(String(i),1),2600+i*step));
-  $('vMsg').textContent="Can't hear it? Turn up the media volume, and check Settings > System > Languages > Text-to-speech output on your phone.";
+  $('vMsg').textContent="With music playing, it should dip under the voice and come back. Still buried? Tell Claude what you heard.";
 });
 paintVoice();
 const first=M.findIndex((m,i)=>!day.done.includes(i));
